@@ -35,6 +35,7 @@
     editors.vscode.enable = true;
   };
   home.packages = with pkgs; [
+    socat
     mpv
     stremio-linux-shell
     inkscape
