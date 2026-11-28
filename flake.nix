@@ -37,9 +37,11 @@
       url = "github:nix-community/nix-index-database";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # Tether's own flake: its package and NixOS module, ahead of nixpkgs
+    # Tether's own flake: its package and NixOS module, ahead of nixpkgs.
+    # On the fork's fix/nix-tetherd-path (pactl for the AirPods handoff)
+    # until it merges; then back to github:zackb/tether.
     tether = {
-      url = "github:zackb/tether";
+      url = "github:EricWardner/tether/fix/nix-tetherd-path";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     team-claude-skills = {
