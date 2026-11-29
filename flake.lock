@@ -706,16 +706,15 @@
         ]
       },
       "locked": {
-        "lastModified": 1795895247,
-        "narHash": "sha256-5TigNBC1P783zbDcB8ip0fkR2Pgi3kNPZFL4rfBJQ1I=",
-        "owner": "EricWardner",
+        "lastModified": 1795911090,
+        "narHash": "sha256-BzMujMYid+5y1i/K8CqQo9xZlpZJUOeeT98U6rKkUQo=",
+        "owner": "zackb",
         "repo": "tether",
-        "rev": "9649286ce9f613bda398a0e0788d364a9de50848",
+        "rev": "b867961c0fa1d171e7692213f3f3ca2f678db8d0",
         "type": "github"
       },
       "original": {
-        "owner": "EricWardner",
-        "ref": "fix/nix-tetherd-path",
+        "owner": "zackb",
         "repo": "tether",
         "type": "github"
       }
