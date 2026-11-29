@@ -78,34 +78,9 @@ Singleton {
 	}
 
 	// An icon of our own for a notification, over whatever it sends: Claude
-	// Code's (it notifies through Ghostty), and those of a linked iPhone's
-	// apps that Tether has no good icon for (the phone passes none on):
-	// its texts, sent with an icon theme's chat bubbles, and Health, sent
-	// with a generic phone, which takes the theme's icon of GNOME's Health
-	// app. "" for any other.
+	// Code's (it notifies through Ghostty). "" for any other.
 	function ownIcon(n: Notification): string {
-		if (n?.summary === "Claude Code")
-			return Qt.resolvedUrl("icons/claude.svg");
-		if (n?.desktopEntry !== "tether-gtk")
-			return "";
-		if (shownAs(n) === "Messages")
-			return Qt.resolvedUrl("icons/imessage.svg");
-		if (shownAs(n) === "Health")
-			return Quickshell.iconPath("dev.Cogitri.Health", true);
-		return "";
-	}
-
-	// A glyph to draw in place of any icon: a phone, for what a linked
-	// iPhone passes on from an app Tether has no icon for. It sends those
-	// with its own logo, an icon theme's phone, or nothing; the icon it
-	// sends is the notification's image here (appIcon is its desktop
-	// entry's, always the logo). "" for any other: one with an icon of
-	// ours (a text), an app it knew, and Tether's own notices.
-	function ownGlyph(n: Notification): string {
-		const fromPhone = n?.desktopEntry === "tether-gtk" && !["", "Tether"].includes(shownAs(n));
-		if (!fromPhone || ownIcon(n) !== "")
-			return "";
-		return /^$|(^|\/)(tether|phone|phone-symbolic)$/.test(n.image ?? "") ? Glyphs.iphone : "";
+		return n?.summary === "Claude Code" ? Qt.resolvedUrl("icons/claude.svg") : "";
 	}
 
 	// The app's icon, never the notification's own image
