@@ -414,6 +414,9 @@ in
               on_focus_under_fullscreen = 1;
               key_press_enables_dpms = true;
               mouse_move_enables_dpms = true;
+              # If hyprlock dies, a new hyprlock can take the lock back
+              # instead of leaving the "lockscreen died" screen
+              allow_session_lock_restore = true;
             };
 
           };

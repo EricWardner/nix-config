@@ -46,7 +46,9 @@ in
       systemdTarget = "hyprland-session.target";
       settings = {
         general = {
-          lock_cmd = "pidof hyprlock || hyprlock";
+          # Own scope, not hypridle's cgroup: a home-manager switch that
+          # restarts hypridle would otherwise kill hyprlock mid-lock
+          lock_cmd = "pidof hyprlock || systemd-run --user --scope hyprlock";
           before_sleep_cmd = "loginctl lock-session";
           after_sleep_cmd = "hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'";
         };
