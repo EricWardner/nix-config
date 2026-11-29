@@ -42,6 +42,9 @@ Singleton {
 	readonly property color inkRed: "#c62828"
 	// The lime of the detector's Yubico logo, so the rim matches it
 	readonly property color yubico: "#99ca3c"
+	// iOS's dark-mode system blue, the dot beside unread threads in
+	// Messages, for Tether's unread dot
+	readonly property color imessage: "#0a84ff"
 	// The bar's window reaches this far down, transparent and letting clicks
 	// through below the bar, so islands have room to grow
 	readonly property int windowHeight: 600

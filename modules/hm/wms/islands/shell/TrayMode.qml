@@ -60,14 +60,19 @@ IslandMode {
 					opacity: icon.named.includes("tether-offline") ? 0.4 : 1
 				}
 
+				// A dark ring cuts the dot out of the phone's corner, the way
+				// Slack's own tray icon draws its dot, and keeps it readable
+				// on any wallpaper
 				Rectangle {
 					visible: icon.phone && icon.named.includes("tether-unread")
-					x: parent.width - 4
-					y: -2
-					width: 7
-					height: 7
-					radius: 3.5
-					color: Theme.accent
+					x: parent.width - 7
+					y: -3
+					width: 10
+					height: 10
+					radius: 5
+					color: Theme.imessage
+					border.width: 1.5
+					border.color: Theme.bg
 				}
 
 				MouseArea {
