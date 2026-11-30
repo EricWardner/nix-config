@@ -47,7 +47,6 @@ in
         fi
       '';
 
-    # Colours come from Stylix's starship target (base16 palette).
     programs.starship = {
       enable = true;
       enableZshIntegration = true;
@@ -74,61 +73,105 @@ in
           "$status"
           "$character"
         ];
-        # Colours by kind: where (cyan), branch (purple), working tree
-        # (green/yellow/red), background (base04 grey), environment (blue).
-        #
-        # The path from ~, not from the repo root (the default in a repo).
+
+        # Our own colours, not Stylix's base16: Powerlevel10k lean's picks
+        # from the xterm 256-colour cube, coloured by kind. Stylix's
+        # starship target still writes its base16 palette; this one wins.
+        palette = lib.mkForce "classic";
+        palettes.classic = {
+          path = "#0087af"; # 31 DeepSkyBlue4
+          anchor = "#00afff"; # 39 DeepSkyBlue1: the repo name
+          branch = "#5fd700"; # 76 Chartreuse3: branch, ahead/behind, ❯
+          change = "#d7af00"; # 178 Gold3: staged and unstaged changes
+          alert = "#d70000"; # 160 Red3: conflicts, rebase, exit status
+          error = "#ff0000"; # 196 Red1: ❯ after a failure
+          quiet = "#87875f"; # 101 Wheat4: untracked, stash, duration, jobs
+          env = "#5fafd7"; # 74 SkyBlue3: nix, python, aws, container, sudo
+          who = "#d7af87"; # 180 Tan: user and host over SSH
+        };
+
+        # The path from ~, not from the repo root (the default in a repo),
+        # with the repo name brighter (Starship can anchor the repo root
+        # only, not the last folder as Powerlevel10k did).
         directory = {
           truncation_length = 4;
           truncate_to_repo = false;
-          # Parents faded, the repo name bold (Starship can anchor the repo
-          # root only, not the last folder as Powerlevel10k did).
-          style = "cyan";
-          before_repo_root_style = "dimmed cyan";
-          repo_root_style = "bold cyan";
+          style = "path";
+          before_repo_root_style = "path";
+          repo_root_style = "bold anchor";
+          read_only = " 󰌾";
+          read_only_style = "alert";
         };
         # Octicons git-branch (U+F418): the default (U+E0A0) is a full-height
         # Powerline glyph and stands taller than the text.
-        git_branch.symbol = " ";
-        # Counts, no brackets: ↑1↓1 +1 !2 ?3. Ahead/behind take the branch's
-        # purple, as they describe the branch. ↑↓ are Cascadia's own; the
+        git_branch = {
+          symbol = " ";
+          style = "bold branch";
+        };
+        git_commit.style = "bold branch";
+        git_state.style = "bold alert";
+        # Counts, no brackets: ↑1↓1 +1 !2 ?3. ↑↓ are Cascadia's own; the
         # default ⇡⇣⇕ fall back to DejaVu (ghostty.nix). Deleted is - so it
         # isn't taken for the ✘ exit status.
         git_status = {
           format = "($ahead_behind$conflicted$staged$modified$renamed$deleted$typechanged$untracked$stashed)";
-          ahead = "[↑\${count}](purple) ";
-          behind = "[↓\${count}](purple) ";
-          diverged = "[↑\${ahead_count}↓\${behind_count}](purple) ";
-          conflicted = "[=\${count}](bold red) ";
-          staged = "[+\${count}](bold green) ";
-          modified = "[!\${count}](bold yellow) ";
-          renamed = "[»\${count}](bold yellow) ";
-          deleted = "[-\${count}](bold yellow) ";
+          ahead = "[↑\${count}](branch) ";
+          behind = "[↓\${count}](branch) ";
+          diverged = "[↑\${ahead_count}↓\${behind_count}](branch) ";
+          conflicted = "[=\${count}](bold alert) ";
+          staged = "[+\${count}](bold change) ";
+          modified = "[!\${count}](bold change) ";
+          renamed = "[»\${count}](bold change) ";
+          deleted = "[-\${count}](bold change) ";
           typechanged = "";
-          untracked = "[?\${count}](base04) ";
-          stashed = "[\\$\${count}](base04) ";
+          untracked = "[?\${count}](quiet) ";
+          stashed = "[\\$\${count}](quiet) ";
         };
         # Only the Nix logo (Material Design, U+F1105): the state (impure) is
         # nearly always the same, the name nix-shell-env.
         nix_shell = {
           symbol = "󱄅 ";
           format = "via [$symbol]($style)";
+          style = "bold env";
         };
         # Only an active virtualenv, not every directory with .py files.
         python = {
           detect_extensions = [ ];
           detect_files = [ ];
+          symbol = " ";
+          style = "env";
+        };
+        # Nerd Font icons from Starship's nerd-font-symbols preset in place
+        # of its default emoji (🐍 ☁️ 🌐 🔒); AWS from Devicons, as the
+        # preset's Font Awesome one isn't in Cascadia Code NF.
+        aws = {
+          symbol = " ";
+          style = "bold env";
+        };
+        container = {
+          symbol = "";
+          style = "bold env";
+        };
+        username = {
+          style_user = "bold who";
+          style_root = "bold alert";
+        };
+        hostname = {
+          ssh_symbol = " ";
+          style = "bold who";
         };
         cmd_duration = {
           min_time = 3000;
-          style = "base04";
+          style = "quiet";
         };
+        jobs.style = "bold quiet";
         # Unlocked padlock while sudo still has the password cached (per
         # terminal). Checked with sudo -Nnv: no prompt, nothing logged.
         sudo = {
           disabled = false;
           symbol = " ";
           format = "[$symbol]($style)";
+          style = "bold env";
         };
         # ✘ 1, ✘ 130 INT, and each stage of a pipe: ✘ 0|1|0.
         status = {
@@ -137,6 +180,11 @@ in
           pipestatus = true;
           pipestatus_format = "[✘ $pipestatus]($style) ";
           pipestatus_segment_format = "$int";
+          style = "bold alert";
+        };
+        character = {
+          success_symbol = "[❯](bold branch)";
+          error_symbol = "[❯](bold error)";
         };
       };
     };
