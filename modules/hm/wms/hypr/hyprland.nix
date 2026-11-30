@@ -22,7 +22,6 @@ let
   playerctl = "${pkgs.playerctl}/bin/playerctl";
   islands = "${pkgs.quickshell}/bin/qs ipc -c islands call";
   slack = "${pkgs.slack}/bin/slack";
-  chrome = "${config.programs.google-chrome.finalPackage}/bin/google-chrome-stable";
   toLua = lib.generators.toLua { };
   commands = {
     terminal = ghostty;
@@ -200,9 +199,13 @@ in
           # network comes up, so the apps wait for a connection (offline,
           # they start after 30s anyway).
           "${pkgs.networkmanager}/bin/nm-online -q -t 30 || true"
-          (launchOnWorkspace slack "special:chat silent")
           (launchOnWorkspace commands.gather "special:chat silent")
-          (launchOnWorkspace chrome "1 silent")
+          # nm-online returns before the kernel adds the IPv6 privacy
+          # (temporary) address, about 2s later. That address change fails
+          # Slack's first page load (ERR_NETWORK_CHANGED) and Slack never
+          # retries, so it waits a little longer. Gather reloads on its own.
+          "sleep 3"
+          (launchOnWorkspace slack "special:chat silent")
         ];
       };
       extraLuaFiles = {
