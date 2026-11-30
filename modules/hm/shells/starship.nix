@@ -81,7 +81,8 @@ in
         palettes.classic = {
           path = "#0087af"; # 31 DeepSkyBlue4
           anchor = "#00afff"; # 39 DeepSkyBlue1: the repo name
-          branch = "#5fd700"; # 76 Chartreuse3: branch, ahead/behind, ❯
+          branch = "#5fd700"; # 76 Chartreuse3: branch, ahead/behind
+          ok = "#5faf00"; # 70 Chartreuse4: ❯ after a success
           change = "#d7af00"; # 178 Gold3: staged and unstaged changes
           alert = "#d70000"; # 160 Red3: conflicts, rebase, exit status
           error = "#ff0000"; # 196 Red1: ❯ after a failure
@@ -92,10 +93,11 @@ in
 
         # The path from ~, not from the repo root (the default in a repo),
         # with the repo name brighter (Starship can anchor the repo root
-        # only, not the last folder as Powerlevel10k did).
+        # only, not the last folder as Powerlevel10k did). …/ marks a cut.
         directory = {
           truncation_length = 4;
           truncate_to_repo = false;
+          truncation_symbol = "…/";
           style = "path";
           before_repo_root_style = "path";
           repo_root_style = "bold anchor";
@@ -183,7 +185,7 @@ in
           style = "bold alert";
         };
         character = {
-          success_symbol = "[❯](bold branch)";
+          success_symbol = "[❯](bold ok)";
           error_symbol = "[❯](bold error)";
         };
       };
