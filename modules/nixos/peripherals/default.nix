@@ -33,6 +33,15 @@ in
   };
   config = mkIf cfg.enable (mkMerge [
     {
+      # Keep USB audio devices (audio control interface, class 01/01) out of
+      # autosuspend. Muting or unmuting a sleeping one wakes it to write its
+      # mixer, and PipeWire stalls every other mic's change meanwhile: with
+      # the Brio 501 asleep behind the KVM hub, each push-to-talk press took
+      # ~300ms instead of ~10ms. USB audio is plugged in only when in use.
+      services.udev.extraRules = ''
+        ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ENV{ID_USB_INTERFACES}=="*:0101*", TEST=="power/control", ATTR{power/control}="on"
+      '';
+
       boot = {
         # snd_aloop is deliberately OBS-gated: it only exists to route the
         # Scarlett through a loopback device for OBS, so with obs.enable off
