@@ -163,16 +163,18 @@ Column {
 					}
 
 					BarText {
-						text: Net.limited ? "Connected · No internet" : "Connected"
+						width: parent.width
+						text: Net.portal ? "Sign in required" : Net.limited ? "Connected · No internet" : "Connected"
 						color: Net.limited ? Theme.alpha(Theme.ink, 0.9) : Theme.inkDim
 						font.pixelSize: 12
+						elide: Text.ElideRight
 					}
 				}
 
 				Rectangle {
 					id: chevron
 
-					anchors.right: disconnect.left
+					anchors.right: Net.portal ? signIn.left : disconnect.left
 					anchors.rightMargin: 6
 					anchors.verticalCenter: parent.verticalCenter
 					width: 26
@@ -202,9 +204,27 @@ Column {
 					}
 				}
 
+				// In Disconnect's place behind a login page: the one thing to do
+				PillButton {
+					id: signIn
+
+					visible: Net.portal
+					anchors.right: parent.right
+					anchors.rightMargin: 10
+					anchors.verticalCenter: parent.verticalCenter
+					height: 26
+					primary: true
+					text: "Sign in"
+					onClicked: {
+						Panels.close();
+						Net.signIn();
+					}
+				}
+
 				Rectangle {
 					id: disconnect
 
+					visible: !Net.portal
 					anchors.right: parent.right
 					anchors.rightMargin: 10
 					anchors.verticalCenter: parent.verticalCenter

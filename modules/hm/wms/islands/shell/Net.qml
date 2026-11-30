@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Bluetooth
+import Quickshell.Io
 import Quickshell.Networking
 
 // Network and Bluetooth state for the status island and the control centre,
@@ -18,7 +19,45 @@ Singleton {
 	readonly property var current: networks.find(n => n.connected) ?? null
 	readonly property bool wifiOn: Networking.wifiEnabled
 	// Online, but behind a login page or without a way out
-	readonly property bool limited: Networking.connectivity === NetworkConnectivity.Portal || Networking.connectivity === NetworkConnectivity.Limited
+	readonly property bool limited: portal || Networking.connectivity === NetworkConnectivity.Limited
+	// Behind a login page (a captive portal), as at airports and hotels
+	readonly property bool portal: Networking.connectivity === NetworkConnectivity.Portal
+
+	// NetworkManager's own check page: plain HTTP, so the portal answers it
+	// with its login page, which is how NetworkManager spotted the portal
+	function signIn() {
+		Desktop.launch(["xdg-open", "http://nmcheck.gnome.org/check_network_status.txt"]);
+		recheck.left = 36;
+	}
+
+	// Asks once per login page, as a notification whose click opens it. It's
+	// transient (gone when its popup is, never in the history), and asking
+	// ends with the login page.
+	Process {
+		running: root.portal
+		command: ["notify-send", "--app-name=Wi-Fi", "--transient", "--expire-time=20000", "--action=default=Sign in", "--action=sign-in=Sign in", "--wait", "Sign in to " + (root.current?.name ?? "the network"), "It wants you to log in before it lets you online."]
+		stdout: StdioCollector {
+			onStreamFinished: if (text.trim() !== "")
+				root.signIn()
+		}
+	}
+
+	// NetworkManager looks again only every 5 minutes: for 3 minutes after
+	// opening the login page, ask it every 5 seconds, so the bar clears soon
+	// after signing in
+	Timer {
+		id: recheck
+
+		property int left: 0
+
+		interval: 5000
+		repeat: true
+		running: root.portal && left > 0
+		onTriggered: {
+			left--;
+			Networking.checkConnectivity();
+		}
+	}
 
 	readonly property var adapter: Bluetooth.defaultAdapter
 	readonly property bool bluetoothOn: adapter?.enabled ?? false
