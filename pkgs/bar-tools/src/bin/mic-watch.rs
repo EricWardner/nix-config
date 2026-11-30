@@ -1,8 +1,10 @@
-//! mic-watch: tells the bar whether the microphones are live and whether
-//! push-to-talk is armed, whenever either changes. "Muted" means every
-//! capture source is muted: apps can pin their stream to a non-default
-//! source, so the default's state alone can lie. While armed, pttd's flags
-//! say whether the mics are open: mute states land too late to show it.
+//! mic-watch: tells the bar whether the microphones are live, or what
+//! push-to-talk has done with them, whenever that changes. "Muted" means
+//! every capture source is muted: apps can pin their stream to a non-default
+//! source, so the default's state alone can lie. Push-to-talk's state is
+//! pttd's `muted`/`talking` flags (see [`bar_tools::ptt`]), never the
+//! request to arm it: without pttd in control the bar shows the mics as
+//! they are.
 
 use std::convert::Infallible;
 use std::os::fd::OwnedFd;
@@ -18,12 +20,6 @@ use rustix::event::{PollFd, PollFlags};
 /// An event burst ends after this much quiet, or after `SETTLE_MAX`.
 const SETTLE: Duration = Duration::from_millis(15);
 const SETTLE_MAX: Duration = Duration::from_millis(100);
-/// Disarming waits longer for quiet. The unmutes pttd sends show up as
-/// events only after the server has written each mic's hardware mixer
-/// (~15ms, ~300ms with a USB mic asleep), and rendering before then would
-/// flash "muted".
-const DISARM_SETTLE: Duration = Duration::from_millis(150);
-const DISARM_SETTLE_MAX: Duration = Duration::from_millis(400);
 /// A source list that fails to decode is retried this often.
 const RETRY: Duration = Duration::from_secs(1);
 const RECONNECT: Duration = Duration::from_secs(2);
@@ -49,15 +45,9 @@ fn run(out: &mut Emitter, flags: Option<&OwnedFd>) -> Result<Infallible, pa::Err
     let mut live: Option<bool> = None;
     let mut retry_at: Option<Instant> = None;
     let mut dirty = true;
-    let mut armed = ptt::is_set(ptt::ARMED);
-    let mut disarming = false;
     loop {
         while dirty {
-            if std::mem::take(&mut disarming) {
-                conn.drain_burst(DISARM_SETTLE, DISARM_SETTLE_MAX)?;
-            } else {
-                conn.drain_burst(SETTLE, SETTLE_MAX)?;
-            }
+            conn.drain_burst(SETTLE, SETTLE_MAX)?;
             match conn.capture_sources() {
                 Ok(sources) => {
                     live = Some(sources.iter().any(|s| !s.muted));
@@ -73,7 +63,7 @@ fn run(out: &mut Emitter, flags: Option<&OwnedFd>) -> Result<Infallible, pa::Err
             }
             dirty = conn.missed_events();
             if let Some(live) = live {
-                render(out, live, armed);
+                out.emit(ptt_class().unwrap_or(if live { "on" } else { "muted" }));
             }
         }
 
@@ -89,13 +79,11 @@ fn run(out: &mut Emitter, flags: Option<&OwnedFd>) -> Result<Infallible, pa::Err
         };
         if flags_changed && let Some(fd) = flags {
             inotify::drain(fd);
-            let was = std::mem::replace(&mut armed, ptt::is_set(ptt::ARMED));
-            if was && !armed {
-                // show "on" once pttd's unmutes have landed
-                dirty = true;
-                disarming = true;
-            } else if let Some(live) = live {
-                render(out, live, armed); // armed states need only the flags
+            match ptt_class() {
+                Some(class) => out.emit(class),
+                // pttd let go once its unmutes landed: show the mics as they
+                // are now, not as last loaded
+                None => dirty = true,
             }
         }
         if audio_ready && matches!(conn.read_frame()?, Frame::Event(_)) {
@@ -107,11 +95,13 @@ fn run(out: &mut Emitter, flags: Option<&OwnedFd>) -> Result<Infallible, pa::Err
     }
 }
 
-fn render(out: &mut Emitter, live: bool, armed: bool) {
-    out.emit(match (armed, live) {
-        (true, _) if ptt::is_set(ptt::TALKING) => "ptt-active",
-        (true, _) => "ptt-muted",
-        (false, true) => "on",
-        (false, false) => "muted",
-    });
+/// What push-to-talk has done with the mics, if it's in control.
+fn ptt_class() -> Option<&'static str> {
+    if ptt::is_set(ptt::TALKING) {
+        Some("ptt-active")
+    } else if ptt::is_set(ptt::MUTED) {
+        Some("ptt-muted")
+    } else {
+        None
+    }
 }

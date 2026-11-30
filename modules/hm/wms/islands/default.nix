@@ -498,6 +498,9 @@ in
       };
       Service = {
         ExecStart = "${pkgs.bar-tools}/bin/pttd /dev/input/by-id/keyd-virtual-keyboard-event-kbd";
+        # Stopped or crashed, pttd controls nothing: drop its flags so the
+        # bar shows the mics as they are.
+        ExecStopPost = "${pkgs.coreutils}/bin/rm -f %t/ptt/muted %t/ptt/talking";
         Restart = "always";
         RestartSec = 1;
       };

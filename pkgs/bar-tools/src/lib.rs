@@ -8,10 +8,8 @@ use rustix::event::{PollFd, Timespec};
 pub mod pa;
 pub mod state;
 
-/// Push-to-talk's shared state, as files in `$XDG_RUNTIME_DIR/ptt`: it is
-/// armed while `armed` exists (micctl toggles it, pttd mutes and unmutes the
-/// mics to match), and pttd has opened the mics while `talking` exists.
-/// mic-watch shows both. The directory holds nothing else, so an inotify
+/// Push-to-talk's shared state, as flag files in `$XDG_RUNTIME_DIR/ptt`,
+/// each with one writer. The directory holds nothing else, so an inotify
 /// watch on it fires only for these.
 pub mod ptt {
     use std::io;
@@ -20,7 +18,12 @@ pub mod ptt {
 
     use crate::inotify::{self, WatchFlags};
 
+    /// Asked for: micctl toggles it, pttd follows it.
     pub const ARMED: &str = "armed";
+    /// Done: pttd sets one of these once the server has confirmed its mutes
+    /// (all muted, or all open while the key is held), and clears both on
+    /// disarming and whenever it isn't in control. The bar shows only these.
+    pub const MUTED: &str = "muted";
     pub const TALKING: &str = "talking";
 
     fn dir() -> io::Result<PathBuf> {

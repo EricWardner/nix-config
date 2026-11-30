@@ -2,9 +2,9 @@
 //! ptt`), every microphone stays muted except while Right Alt is held.
 //! Arming mutes them all, disarming unmutes them all, and any mic that turns
 //! up live while armed and the key is up is muted again: a new device, or
-//! one WirePlumber restores unmuted after a replug. While the mics are open
-//! pttd keeps the `talking` flag, so the bar never has to guess from mute
-//! states, which land late (a USB mic asleep behind a hub takes ~300ms).
+//! one WirePlumber restores unmuted after a replug. The bar shows pttd's
+//! `muted` and `talking` flags, set once the server has confirmed the mutes
+//! (a USB mic asleep behind a hub takes ~300ms), never micctl's request.
 //!
 //! Usage: pttd [KEYBOARD]. The key is read straight from that evdev device
 //! (default: keyd's virtual keyboard, so real keyboards coming and going
@@ -47,7 +47,7 @@ const KEY_REPEAT: i32 = 2;
 struct Ptt {
     keyboard_path: PathBuf,
     keyboard: Option<OwnedFd>,
-    /// Watches the flags' directory (pttd's own `talking` writes included)
+    /// Watches the flags' directory (pttd's own flag writes included)
     /// and the keyboard's directory.
     notify: OwnedFd,
     armed: bool,
@@ -112,10 +112,24 @@ impl Ptt {
         }
     }
 
-    /// The `talking` flag exists while pttd has the mics open.
+    /// Show the state the mics are now in: `talking` or `muted` while armed,
+    /// neither otherwise.
     fn publish(&self) {
-        if let Err(e) = ptt::set(ptt::TALKING, self.armed && self.key_held) {
-            bar_tools::warn!("pttd: talking flag: {e}");
+        publish(self.armed && self.key_held, self.muting());
+    }
+}
+
+/// Set the bar's flags. The one being set goes first, so a switch never
+/// shows neither (which would mean "not push-to-talk").
+fn publish(talking: bool, muted: bool) {
+    let flags = [(ptt::TALKING, talking), (ptt::MUTED, muted)];
+    for (flag, on) in flags
+        .iter()
+        .filter(|f| f.1)
+        .chain(flags.iter().filter(|f| !f.1))
+    {
+        if let Err(e) = ptt::set(flag, *on) {
+            bar_tools::warn!("pttd: {flag} flag: {e}");
         }
     }
 }
@@ -132,8 +146,8 @@ fn main() {
         }
     };
     ptt.open_keyboard();
-    ptt.publish(); // clear a flag left by a crash
     loop {
+        publish(false, false); // not in control (yet): the bar shows the mics
         let Err(err) = run(&mut ptt);
         bar_tools::warn!("pttd: {err}; reconnecting");
         std::thread::sleep(RECONNECT);
@@ -168,6 +182,8 @@ fn run(ptt: &mut Ptt) -> Result<Infallible, pa::Error> {
     // covers a restarted server.
     let mut reload_at = Some(Instant::now());
     let mut failing = false;
+    // The flags wait for the server to confirm the mutes behind them.
+    let mut unpublished = true;
     loop {
         if reload_at.is_some_and(|t| Instant::now() >= t) {
             match conn.capture_sources() {
@@ -189,6 +205,10 @@ fn run(ptt: &mut Ptt) -> Result<Infallible, pa::Error> {
                 }
                 Err(e) => return Err(e),
             }
+        }
+        if unpublished && !failing && conn.idle() {
+            ptt.publish();
+            unpublished = false;
         }
 
         let timeout = reload_at.map(|t| t.saturating_duration_since(Instant::now()));
@@ -217,7 +237,7 @@ fn run(ptt: &mut Ptt) -> Result<Infallible, pa::Error> {
         if (ptt.armed, ptt.muting()) != before {
             // arming or a release mutes; disarming or a press unmutes
             set_all(&mut conn, sources.iter().copied(), ptt.muting())?;
-            ptt.publish();
+            unpublished = true;
         }
 
         if audio_ready {

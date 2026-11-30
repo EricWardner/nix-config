@@ -85,6 +85,8 @@ pub struct Conn {
     sock: UnixStream,
     version: u16,
     next_seq: u32,
+    /// One past the last request answered (replies come in order).
+    answered: u32,
     /// Encoded commands waiting for [`Conn::flush`].
     outbox: Vec<u8>,
     missed_events: bool,
@@ -108,6 +110,7 @@ impl Conn {
             sock,
             version: protocol::MAX_VERSION,
             next_seq: 0,
+            answered: 0,
             outbox: Vec::new(),
             missed_events: false,
         };
@@ -187,6 +190,13 @@ impl Conn {
         self.queue(&source_mute(index, mute)).map(drop)
     }
 
+    /// Whether every request sent has been answered. The server answers a
+    /// mute only once the device has applied it (~300ms for a USB mic it
+    /// has to wake), so this is when queued mutes have really landed.
+    pub fn idle(&self) -> bool {
+        self.answered == self.next_seq
+    }
+
     /// Whether subscription events arrived while the last [`Conn::request`]
     /// waited, i.e. whether its answer may already be stale.
     pub fn missed_events(&self) -> bool {
@@ -234,6 +244,9 @@ impl Conn {
         let (Ok(tag), Ok(seq)) = (ts.read_enum::<CommandTag>(), ts.read_u32()) else {
             return Ok(Frame::Other);
         };
+        if matches!(tag, CommandTag::Reply | CommandTag::Error) {
+            self.answered = seq.wrapping_add(1);
+        }
         Ok(match tag {
             CommandTag::Reply => Frame::Reply { seq, payload },
             CommandTag::Error => Frame::Error {
