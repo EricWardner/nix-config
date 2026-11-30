@@ -8,17 +8,52 @@ use rustix::event::{PollFd, Timespec};
 pub mod pa;
 pub mod state;
 
-/// Push-to-talk's one piece of shared state: it is armed while the file
-/// `$XDG_RUNTIME_DIR/ptt/armed` exists. pttd mutes and unmutes the mics as
-/// it appears and disappears; mic-watch shows it. The directory holds
-/// nothing else, so an inotify watch on it fires only for this file.
+/// Push-to-talk's shared state, as files in `$XDG_RUNTIME_DIR/ptt`: it is
+/// armed while `armed` exists (micctl toggles it, pttd mutes and unmutes the
+/// mics to match), and pttd has opened the mics while `talking` exists.
+/// mic-watch shows both. The directory holds nothing else, so an inotify
+/// watch on it fires only for these.
 pub mod ptt {
+    use std::io;
+    use std::os::fd::OwnedFd;
     use std::path::PathBuf;
 
-    pub const ARMED: &str = "armed";
+    use crate::inotify::{self, WatchFlags};
 
-    pub fn dir() -> Option<PathBuf> {
-        std::env::var_os("XDG_RUNTIME_DIR").map(|d| PathBuf::from(d).join("ptt"))
+    pub const ARMED: &str = "armed";
+    pub const TALKING: &str = "talking";
+
+    fn dir() -> io::Result<PathBuf> {
+        std::env::var_os("XDG_RUNTIME_DIR")
+            .map(|d| PathBuf::from(d).join("ptt"))
+            .ok_or_else(|| io::Error::other("XDG_RUNTIME_DIR unset"))
+    }
+
+    pub fn is_set(flag: &str) -> bool {
+        dir().is_ok_and(|d| d.join(flag).exists())
+    }
+
+    pub fn set(flag: &str, on: bool) -> io::Result<()> {
+        let dir = dir()?;
+        if on {
+            std::fs::create_dir_all(&dir)?;
+            std::fs::File::create(dir.join(flag)).map(drop)
+        } else {
+            match std::fs::remove_file(dir.join(flag)) {
+                Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
+                result => result,
+            }
+        }
+    }
+
+    /// A non-blocking inotify fd that turns readable whenever a flag is set
+    /// or cleared.
+    pub fn watch() -> io::Result<OwnedFd> {
+        let dir = dir()?;
+        std::fs::create_dir_all(&dir)?;
+        let flags =
+            WatchFlags::CREATE | WatchFlags::DELETE | WatchFlags::MOVED_TO | WatchFlags::MOVED_FROM;
+        Ok(inotify::watch(&dir, flags)?)
     }
 }
 

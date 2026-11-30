@@ -12,8 +12,9 @@ use bar_tools::ptt;
 
 fn main() -> ExitCode {
     let result = match std::env::args().nth(1).as_deref() {
-        Some("ptt") => toggle_ptt(),
-        Some("mute") if ptt_armed() => {
+        Some("ptt") => ptt::set(ptt::ARMED, !ptt::is_set(ptt::ARMED))
+            .map_err(|e| format!("push-to-talk flag: {e}")),
+        Some("mute") if ptt::is_set(ptt::ARMED) => {
             Err("push-to-talk is armed (`micctl ptt` disarms it); leaving the mics alone".into())
         }
         Some("mute") => toggle_mute().map_err(|e| e.to_string()),
@@ -25,22 +26,6 @@ fn main() -> ExitCode {
             bar_tools::warn!("micctl: {e}");
             ExitCode::FAILURE
         }
-    }
-}
-
-fn ptt_armed() -> bool {
-    ptt::dir().is_some_and(|d| d.join(ptt::ARMED).exists())
-}
-
-fn toggle_ptt() -> Result<(), String> {
-    let dir = ptt::dir().ok_or("XDG_RUNTIME_DIR unset")?;
-    let armed = dir.join(ptt::ARMED);
-    match std::fs::remove_file(&armed) {
-        Ok(()) => Ok(()),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => std::fs::create_dir_all(&dir)
-            .and_then(|()| std::fs::File::create(&armed).map(drop))
-            .map_err(|e| format!("{}: {e}", armed.display())),
-        Err(e) => Err(format!("{}: {e}", armed.display())),
     }
 }
 

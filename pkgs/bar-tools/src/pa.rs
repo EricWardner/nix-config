@@ -3,9 +3,10 @@
 //! `pulseaudio` crate's protocol layer), so the tools link no C audio
 //! libraries and stay single-threaded.
 //!
-//! Requests and subscription events share one socket. Callers either block in
-//! [`Conn::request`] or drive their own `poll` loop with [`Conn::read_frame`]
-//! (the connection is `AsFd`).
+//! Requests and subscription events share one socket. Callers drive their
+//! own `poll` loop with [`Conn::read_frame`] (the connection is `AsFd`) and
+//! block in [`Conn::request`] for one-off queries, which discards the replies
+//! to any other outstanding requests (logging errors).
 
 use std::ffi::CString;
 use std::fmt;
@@ -70,8 +71,7 @@ impl From<rustix::io::Errno> for Error {
 
 /// One message from the server.
 pub enum Frame {
-    /// Reply to the request with sequence number `seq`; decode with
-    /// [`Conn::parse`].
+    /// Reply to the request with sequence number `seq`.
     Reply { seq: u32, payload: Vec<u8> },
     /// The request with sequence number `seq` failed.
     Error { seq: u32, error: Option<PulseError> },
@@ -134,7 +134,7 @@ impl Conn {
 
     /// Encode a command into the outbox without sending it, so a batch of
     /// commands goes out in one write. Returns its sequence number.
-    pub fn queue(&mut self, cmd: &Command) -> Result<u32, Error> {
+    fn queue(&mut self, cmd: &Command) -> Result<u32, Error> {
         let seq = self.next_seq;
         self.next_seq = self.next_seq.wrapping_add(1);
         let mut buf = Vec::new();
@@ -149,21 +149,18 @@ impl Conn {
         Ok(())
     }
 
-    pub fn send(&mut self, cmd: &Command) -> Result<u32, Error> {
-        let seq = self.queue(cmd)?;
-        self.flush()?;
-        Ok(seq)
-    }
-
     /// Send a request and block until its reply arrives. Replies to any
     /// other outstanding requests are discarded (errors are logged), so read
     /// those through [`Conn::read_frame`] instead of mixing the two.
     pub fn request<T: TagStructRead>(&mut self, cmd: &Command) -> Result<T, Error> {
         self.missed_events = false;
-        let seq = self.send(cmd)?;
+        let seq = self.queue(cmd)?;
+        self.flush()?;
         loop {
             match self.read_frame()? {
-                Frame::Reply { seq: s, payload } if s == seq => return self.parse(&payload),
+                Frame::Reply { seq: s, payload } if s == seq => {
+                    return decode(&payload, self.version).map_err(Error::Decode);
+                }
                 Frame::Error { seq: s, error } if s == seq => {
                     return Err(Error::Server(error.unwrap_or(PulseError::Unknown)));
                 }
@@ -186,8 +183,8 @@ impl Conn {
     }
 
     /// Queue a mute change for the source with this index.
-    pub fn queue_source_mute(&mut self, index: u32, mute: bool) -> Result<u32, Error> {
-        self.queue(&source_mute(index, mute))
+    pub fn queue_source_mute(&mut self, index: u32, mute: bool) -> Result<(), Error> {
+        self.queue(&source_mute(index, mute)).map(drop)
     }
 
     /// Whether subscription events arrived while the last [`Conn::request`]
@@ -247,13 +244,9 @@ impl Conn {
             _ => Frame::Other,
         })
     }
-
-    /// Decode the body of a [`Frame::Reply`].
-    pub fn parse<T: TagStructRead>(&self, payload: &[u8]) -> Result<T, Error> {
-        decode(payload, self.version).map_err(Error::Decode)
-    }
 }
 
+/// Decode the body of a [`Frame::Reply`].
 fn decode<T: TagStructRead>(payload: &[u8], version: u16) -> Result<T, ProtocolError> {
     let mut cur = Cursor::new(payload);
     let mut ts = TagStructReader::new(&mut cur, version);

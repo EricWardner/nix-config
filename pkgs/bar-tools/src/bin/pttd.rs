@@ -1,9 +1,10 @@
 //! pttd: push-to-talk. While armed (see [`bar_tools::ptt`] and `micctl
 //! ptt`), every microphone stays muted except while Right Alt is held.
-//! Arming mutes them all, disarming unmutes them all, and a microphone that
-//! appears while armed is muted at once. pttd acts on those changes only: it
-//! doesn't fight a mic unmuted by hand (e.g. in pavucontrol) while armed;
-//! that lasts until the next key release.
+//! Arming mutes them all, disarming unmutes them all, and any mic that turns
+//! up live while armed and the key is up is muted again: a new device, or
+//! one WirePlumber restores unmuted after a replug. While the mics are open
+//! pttd keeps the `talking` flag, so the bar never has to guess from mute
+//! states, which land late (a USB mic asleep behind a hub takes ~300ms).
 //!
 //! Usage: pttd [KEYBOARD]. The key is read straight from that evdev device
 //! (default: keyd's virtual keyboard, so real keyboards coming and going
@@ -28,10 +29,10 @@ use rustix::io::Errno;
 
 const DEFAULT_KEYBOARD: &str = "/dev/input/by-id/keyd-virtual-keyboard-event-kbd";
 const RECONNECT: Duration = Duration::from_secs(2);
-/// A hotplugged device can add several sources at once: wait for this much
-/// quiet (at most `SETTLE_MAX`) before reloading the list.
+/// Source events come in bursts (a hotplugged device adds several sources,
+/// a batch of mutes lands one by one), so the list reloads this long after
+/// the first. The wait is the poll timeout: keys are still read meanwhile.
 const SETTLE: Duration = Duration::from_millis(15);
-const SETTLE_MAX: Duration = Duration::from_millis(100);
 /// A source list that fails to decode is retried this often.
 const RETRY: Duration = Duration::from_secs(1);
 
@@ -44,16 +45,21 @@ const KEY_RIGHTALT: u16 = 100;
 const KEY_REPEAT: i32 = 2;
 
 struct Ptt {
-    armed_file: PathBuf,
     keyboard_path: PathBuf,
     keyboard: Option<OwnedFd>,
-    /// Watches the armed flag's directory and the keyboard's directory.
+    /// Watches the flags' directory (pttd's own `talking` writes included)
+    /// and the keyboard's directory.
     notify: OwnedFd,
     armed: bool,
-    talking: bool,
+    key_held: bool,
 }
 
 impl Ptt {
+    /// Whether the mics should be muted.
+    fn muting(&self) -> bool {
+        self.armed && !self.key_held
+    }
+
     fn open_keyboard(&mut self) {
         if self.keyboard.is_some() {
             return;
@@ -69,7 +75,7 @@ impl Ptt {
         }
     }
 
-    /// Apply the queued key events to `talking`. On losing the keyboard,
+    /// Apply the queued key events to `key_held`. On losing the keyboard,
     /// treat the key as released and look for the device again.
     fn read_keys(&mut self) {
         let Some(fd) = &self.keyboard else { return };
@@ -85,10 +91,10 @@ impl Ptt {
                             i32::from_ne_bytes([event[20], event[21], event[22], event[23]]);
                         match (kind, code) {
                             (EV_KEY, KEY_RIGHTALT) if value != KEY_REPEAT => {
-                                self.talking = value != 0;
+                                self.key_held = value != 0;
                             }
                             // the kernel dropped events, maybe the release
-                            (EV_SYN, SYN_DROPPED) => self.talking = false,
+                            (EV_SYN, SYN_DROPPED) => self.key_held = false,
                             _ => {}
                         }
                     }
@@ -101,8 +107,15 @@ impl Ptt {
         if gone {
             bar_tools::warn!("pttd: lost {}", self.keyboard_path.display());
             self.keyboard = None;
-            self.talking = false;
+            self.key_held = false;
             self.open_keyboard(); // its replacement may already be there
+        }
+    }
+
+    /// The `talking` flag exists while pttd has the mics open.
+    fn publish(&self) {
+        if let Err(e) = ptt::set(ptt::TALKING, self.armed && self.key_held) {
+            bar_tools::warn!("pttd: talking flag: {e}");
         }
     }
 }
@@ -119,6 +132,7 @@ fn main() {
         }
     };
     ptt.open_keyboard();
+    ptt.publish(); // clear a flag left by a crash
     loop {
         let Err(err) = run(&mut ptt);
         bar_tools::warn!("pttd: {err}; reconnecting");
@@ -127,26 +141,19 @@ fn main() {
 }
 
 fn setup(keyboard_path: PathBuf) -> std::io::Result<Ptt> {
-    let dir = ptt::dir().ok_or_else(|| std::io::Error::other("XDG_RUNTIME_DIR unset"))?;
-    std::fs::create_dir_all(&dir)?;
-    let notify = inotify::watch(
-        &dir,
-        WatchFlags::CREATE | WatchFlags::DELETE | WatchFlags::MOVED_TO | WatchFlags::MOVED_FROM,
-    )?;
+    let notify = ptt::watch()?;
     let keyboard_dir = keyboard_path.parent().unwrap_or(Path::new("/"));
     inotify::add(
         &notify,
         keyboard_dir,
         WatchFlags::CREATE | WatchFlags::MOVED_TO,
     )?;
-    let armed_file = dir.join(ptt::ARMED);
     Ok(Ptt {
-        armed: armed_file.exists(),
-        armed_file,
+        armed: ptt::is_set(ptt::ARMED),
         keyboard_path,
         keyboard: None,
         notify,
-        talking: false,
+        key_held: false,
     })
 }
 
@@ -154,33 +161,24 @@ fn run(ptt: &mut Ptt) -> Result<Infallible, pa::Error> {
     let mut conn = Conn::connect("pttd")?;
     conn.request_ack(&Command::Subscribe(SubscriptionMask::SOURCE))?;
 
-    // On (re)connect, reassert push-to-talk once the list loads: the server
-    // may have restarted, and the flag may have changed while we were away.
-    let was_armed = ptt.armed;
-    ptt.armed = ptt.armed_file.exists();
-    let mut reassert = ptt.armed || was_armed;
-
     let mut sources: Vec<u32> = Vec::new();
-    // The full list loads now, whenever sources come or go, and again after
-    // a decode error.
+    // The full list loads now, whenever a source comes or goes or changes
+    // while the mics should be muted, and again after a decode error. Each
+    // load mutes any mic that is live when it shouldn't be, which also
+    // covers a restarted server.
     let mut reload_at = Some(Instant::now());
     let mut failing = false;
     loop {
         if reload_at.is_some_and(|t| Instant::now() >= t) {
-            conn.drain_burst(SETTLE, SETTLE_MAX)?;
             match conn.capture_sources() {
                 Ok(list) => {
-                    let fresh: Vec<u32> = (list.iter().map(|s| s.index))
-                        .filter(|i| !sources.contains(i))
-                        .collect();
                     sources = list.iter().map(|s| s.index).collect();
-                    // sources that came or went during the query: look again
-                    reload_at = conn.missed_events().then(Instant::now);
+                    // sources that changed during the query: look again
+                    reload_at = conn.missed_events().then(|| Instant::now() + SETTLE);
                     failing = false;
-                    if std::mem::take(&mut reassert) {
-                        set_all(&mut conn, &sources, ptt.armed && !ptt.talking)?;
-                    } else if ptt.armed && !ptt.talking {
-                        set_all(&mut conn, &fresh, true)?; // new mics start muted
+                    if ptt.muting() {
+                        let live = list.iter().filter(|s| !s.muted).map(|s| s.index);
+                        set_all(&mut conn, live, true)?;
                     }
                 }
                 Err(pa::Error::Decode(e)) => {
@@ -194,61 +192,59 @@ fn run(ptt: &mut Ptt) -> Result<Infallible, pa::Error> {
         }
 
         let timeout = reload_at.map(|t| t.saturating_duration_since(Instant::now()));
-        let (audio_ready, notify_ready, keys_ready) = {
-            // third slot unused (and never polled) without a keyboard
-            let mut fds = [
+        let [audio_ready, notify_ready, keys_ready] = {
+            let mut fds = vec![
                 PollFd::new(&conn, PollFlags::IN),
                 PollFd::new(&ptt.notify, PollFlags::IN),
-                PollFd::new(&ptt.notify, PollFlags::empty()),
             ];
-            let mut n = 2;
             if let Some(fd) = &ptt.keyboard {
-                fds[2] = PollFd::new(fd, PollFlags::IN);
-                n = 3;
+                fds.push(PollFd::new(fd, PollFlags::IN));
             }
-            bar_tools::poll(&mut fds[..n], timeout)?;
-            let ready = |i: usize| fds[..n].get(i).is_some_and(|f| !f.revents().is_empty());
-            (ready(0), ready(1), ready(2))
+            bar_tools::poll(&mut fds, timeout)?;
+            let ready = |i: usize| fds.get(i).is_some_and(|f| !f.revents().is_empty());
+            [ready(0), ready(1), ready(2)]
         };
 
+        let before = (ptt.armed, ptt.muting());
         if keys_ready {
-            let was = ptt.talking;
             ptt.read_keys();
-            if ptt.armed && ptt.talking != was {
-                set_all(&mut conn, &sources, !ptt.talking)?;
-            }
         }
         if notify_ready {
             inotify::drain(&ptt.notify);
             ptt.open_keyboard();
-            let armed = ptt.armed_file.exists();
-            if armed != ptt.armed {
-                ptt.armed = armed;
-                // arming mutes (unless the key is held); disarming unmutes
-                set_all(&mut conn, &sources, armed && !ptt.talking)?;
-            }
+            ptt.armed = ptt::is_set(ptt::ARMED);
         }
+        if (ptt.armed, ptt.muting()) != before {
+            // arming or a release mutes; disarming or a press unmutes
+            set_all(&mut conn, sources.iter().copied(), ptt.muting())?;
+            ptt.publish();
+        }
+
         if audio_ready {
             match conn.read_frame()? {
                 Frame::Event(event)
                     if event.event_facility == SubscriptionEventFacility::Source
-                        && event.event_type != SubscriptionEventType::Changed =>
+                        && (event.event_type != SubscriptionEventType::Changed || ptt.muting()) =>
                 {
-                    reload_at.get_or_insert_with(Instant::now);
+                    reload_at.get_or_insert_with(|| Instant::now() + SETTLE);
                 }
                 Frame::Error { seq, error } => {
                     bar_tools::warn!("pttd: request {seq} failed: {error:?}");
                 }
-                _ => {} // mute acks, and Changed events: pttd only acts on its own triggers
+                _ => {} // mute acks, and changes that need no action
             }
         }
     }
 }
 
-/// Set every microphone's mute in one write. The acks are read by the main
-/// loop, which logs any failures.
-fn set_all(conn: &mut Conn, sources: &[u32], mute: bool) -> Result<(), pa::Error> {
-    for &index in sources {
+/// Set these microphones' mute in one write. The acks are read later, by the
+/// main loop or the next list load; both log failures.
+fn set_all(
+    conn: &mut Conn,
+    sources: impl IntoIterator<Item = u32>,
+    mute: bool,
+) -> Result<(), pa::Error> {
+    for index in sources {
         conn.queue_source_mute(index, mute)?;
     }
     conn.flush()
