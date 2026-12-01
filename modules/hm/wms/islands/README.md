@@ -139,7 +139,7 @@ The widget is six files, about 1,400 lines, and comes apart in two halves.
 ```mermaid
 flowchart LR
   subgraph data["Stands nearly alone"]
-    script["islands-weather<br/>curl, jq; ipbase and Open-Meteo"]
+    script["islands-weather<br/>curl, jq; ipinfo and Open-Meteo"]
     weather["Weather.qml<br/>the forecast, fetched and read"]
     almanac["Almanac.js<br/>the sun's day, the rain outlook"]
     icon["WeatherIcon.qml<br/>the glyphs"]
