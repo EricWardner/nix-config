@@ -18,6 +18,18 @@ let
     };
   };
   chromeProfileIcons = "${config.xdg.dataHome}/icons/chrome-profiles";
+  # Electron picks its secret store from XDG_CURRENT_DESKTOP, and under
+  # Hyprland it falls back to plain text even with gnome-keyring running:
+  # no saved sign-in. Its desktop entry runs claude-desktop from PATH, so
+  # it gets the flag too.
+  claude-desktop = pkgs.symlinkJoin {
+    name = "claude-desktop";
+    paths = [ pkgs.claude-desktop ];
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    postBuild = ''
+      wrapProgram $out/bin/claude-desktop --add-flags --password-store=gnome-libsecret
+    '';
+  };
 in
 {
   imports = [
@@ -62,7 +74,7 @@ in
     discord
     unzip
     claude-code
-    claude-desktop
+    claude-desktop # the wrapped one above: the let wins over `with pkgs`
     openssl
     libnotify
     yubioath-flutter
