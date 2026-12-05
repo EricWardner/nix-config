@@ -55,14 +55,15 @@ in
           "nix-command"
           "flakes"
         ];
+        # numtide's cache, for the llm-agents flake input
         substituters = [
-          "https://claude-code.cachix.org"
+          "https://cache.numtide.com"
         ];
         trusted-substituters = [
-          "https://claude-code.cachix.org"
+          "https://cache.numtide.com"
         ];
         trusted-public-keys = [
-          "claude-code.cachix.org-1:YeXf2aNu7UTX8Vwrze0za1WEDS+4DuI2kVeWEE4fsRk="
+          "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
         ];
         # Give up on an unreachable cache after 5s instead of hanging, and
         # build locally when substituting fails instead of erroring out.

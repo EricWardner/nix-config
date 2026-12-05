@@ -62,6 +62,7 @@ in
     discord
     unzip
     claude-code
+    claude-desktop
     openssl
     libnotify
     yubioath-flutter
