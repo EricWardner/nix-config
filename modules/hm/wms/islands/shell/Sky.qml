@@ -4,15 +4,15 @@ import Quickshell
 import Quickshell.Wayland
 
 // Sky: a workspace with no windows is a dashboard, over the wallpaper and
-// under any window that opens. The time, what's playing, today's captures,
-// something to start, and the machine's state; only the cards and the
-// status line take clicks.
+// under any window that opens. The time, what's playing, something to
+// start, and the machine's state; only the cards and the status line take
+// clicks.
 PanelWindow {
 	id: root
 
 	required property ShellScreen modelData
 	// The cards share the tallest one's height, as a row
-	readonly property real cardHeight: Math.max(...[media, captures, apps].filter(card => card.visible).map(card => card.implicitHeight))
+	readonly property real cardHeight: Math.max(...[media, apps].filter(card => card.visible).map(card => card.implicitHeight))
 
 	screen: modelData
 	visible: Compositor.workspaceEmpty(modelData)
@@ -96,13 +96,6 @@ PanelWindow {
 		SkyMedia {
 			id: media
 
-			height: root.cardHeight
-		}
-
-		SkyCaptures {
-			id: captures
-
-			shown: root.visible
 			height: root.cardHeight
 		}
 
