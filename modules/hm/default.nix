@@ -33,6 +33,11 @@ in
     # kdeglobals first in XDG_CONFIG_DIRS. Qt apps are themed by the qt
     # target (qtct + Kvantum), not this.
     stylix.targets.kde.enable = false;
+    # Off by default on standalone Home Manager (it can't see the NixOS
+    # config, home-manager#6565), which left Qt apps half-themed: the NixOS
+    # target sets QT_QPA_PLATFORMTHEME but the qtct configs stayed empty and
+    # Kvantum was never installed.
+    stylix.targets.qt.enable = true;
     stylix.targets.hyprlock.enable = lib.mkForce false;
     stylix.targets.hyprpaper.enable = lib.mkForce false;
     # The hyprland target would also turn hyprpaper on to show stylix.image;
