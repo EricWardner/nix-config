@@ -38,6 +38,24 @@ in
     # target sets QT_QPA_PLATFORMTHEME but the qtct configs stayed empty and
     # Kvantum was never installed.
     stylix.targets.qt.enable = true;
+    # Stylix's Kvantum theme fills an unticked checkbox or radio with base02,
+    # the menu's own colour, and rims it with base01: in material-darker
+    # (#353535 on #353535, rim #303030) the box vanishes. Kvantum uses a
+    # copy, "Islands", with a dimmed base04 rim.
+    qt.kvantum.settings.General.theme = lib.mkForce "Islands";
+    xdg.configFile."Kvantum/Islands".source =
+      let
+        inherit (config.lib.stylix) colors;
+        stylixTheme = "${lib.head config.qt.kvantum.themes}/share/Kvantum/Base16Kvantum";
+        unticked = "fill:#${colors.base02};stroke:#${colors.base01}";
+      in
+      pkgs.runCommandLocal "islands-kvantum" { } ''
+        mkdir $out
+        cp ${stylixTheme}/Base16Kvantum.kvconfig $out/Islands.kvconfig
+        grep -q '${unticked}' ${stylixTheme}/Base16Kvantum.svg
+        sed 's/${unticked}/fill:#${colors.base02};stroke:#${colors.base04};stroke-opacity:0.55/g' \
+          ${stylixTheme}/Base16Kvantum.svg > $out/Islands.svg
+      '';
     stylix.targets.hyprlock.enable = lib.mkForce false;
     stylix.targets.hyprpaper.enable = lib.mkForce false;
     # The hyprland target would also turn hyprpaper on to show stylix.image;
