@@ -64,6 +64,8 @@ IslandMode {
 						return "Sharing a window";
 					if (Sharing.kind === "region")
 						return "Sharing an area";
+					if (Sharing.kind === "workspace")
+						return Sharing.workspace === "" ? "Sharing a workspace" : "Sharing workspace " + Sharing.workspace;
 					if (Sharing.output === "")
 						return "Sharing your screen";
 					return Sharing.output === root.screen?.name ? "Sharing this screen" : "Sharing your other screen";

@@ -40,6 +40,7 @@ Singleton {
 	readonly property string controlCentre: String.fromCodePoint(0x10070A)
 	readonly property string rectangleDashed: String.fromCodePoint(0x100941)
 	readonly property string display: String.fromCodePoint(0x1008B9)
+	readonly property string rectangleOffgrid: String.fromCodePoint(0x1001F4)
 	readonly property string camera: String.fromCodePoint(0x10031E)
 	readonly property string textViewfinder: String.fromCodePoint(0x100E43)
 	readonly property string eyedropper: String.fromCodePoint(0x100397)

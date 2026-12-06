@@ -22,11 +22,12 @@ Singleton {
 	// Stop sharing was pressed, and the stream hasn't gone yet
 	property bool stopping: false
 	// What's shared: a screen (`output`, its name, or "" if it isn't known),
-	// a region of one (`output` and `region`, in its logical pixels) or a
-	// window (`title`)
+	// a region of one (`output` and `region`, in its logical pixels), a
+	// window (`title`) or a workspace (`workspace`, its name)
 	property string kind: "screen"
 	property string output: ""
 	property string title: ""
+	property string workspace: ""
 	property rect region
 	// The area last chosen in the picker and its screen ("" if an area
 	// wasn't the last choice): Hyprland only says which screen a region is on
@@ -51,9 +52,10 @@ Singleton {
 		// A region the picker didn't choose (a restored share) is framed as
 		// its whole screen
 		kind = started.kind === "region" && started.target !== pickedOutput ? "screen" : started.kind;
-		output = kind === "window" ? "" : started.target;
+		output = kind === "window" || kind === "workspace" ? "" : started.target;
 		region = pickedRegion;
 		title = started.kind === "window" ? started.target : "";
+		workspace = kind === "workspace" ? started.target : "";
 		window = kind === "window" ? sharedWindow(title) : null;
 	}
 
@@ -106,6 +108,7 @@ Singleton {
 		kind = "screen";
 		output = "";
 		title = "";
+		workspace = "";
 		window = null;
 		if (Panels.name === "held")
 			Panels.close();
@@ -161,7 +164,7 @@ Singleton {
 			if (state !== "1")
 				return;
 			root.started = {
-				"kind": owner === "window" || owner === "region" ? owner : "screen",
+				"kind": ["window", "region", "workspace"].includes(owner) ? owner : "screen",
 				"target": target.join(","),
 				"at": Date.now()
 			};

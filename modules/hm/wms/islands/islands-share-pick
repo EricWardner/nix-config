@@ -20,6 +20,16 @@ case $choice in
   screen:* | region:*)
     printf '[SELECTION]%s/%s\n' "$flags" "$choice"
     ;;
+  workspace:*)
+    # Only one the portal offers: XDPH_WORKSPACE_SHARING_LIST is the names
+    # it can take back plain, each followed by [HN>]
+    name=${choice#workspace:}
+    case ${XDPH_WORKSPACE_SHARING_LIST:-} in
+      "${name}[HN>]"* | *"[HN>]${name}[HN>]"*)
+        printf '[SELECTION]%s/workspace:%s\n' "$flags" "$name"
+        ;;
+    esac
+    ;;
   window:*)
     choice=${choice#window:}
     address=$((${choice%%$'\t'*}))

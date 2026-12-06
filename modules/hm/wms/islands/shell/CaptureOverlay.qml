@@ -7,10 +7,10 @@ import Quickshell.Wayland
 // The capture overlay on one monitor, built once and shown per capture: its
 // screen frozen as it was when capture began, dimmed outside the selection.
 // Drag for an area; click a window to take it whole (snapped to its edges);
-// with Screen chosen, click anywhere. The colour picker shows a magnifier at
-// the pointer. The toolbar, on the focused monitor, is the centre island
-// grown. Esc cancels, Enter takes the selection (or the screen), Space
-// switches between area and screen.
+// with Screen (or for a share, Workspace) chosen, click anywhere. The
+// colour picker shows a magnifier at the pointer. The toolbar, on the
+// focused monitor, is the centre island grown. Esc cancels, Enter takes the
+// selection (or the screen), Space steps through the targets.
 PanelWindow {
 	id: root
 
@@ -75,7 +75,7 @@ PanelWindow {
 	function clicked(point: point) {
 		if (Capture.kind === "colour") {
 			take(Qt.rect(point.x, point.y, 1, 1), null);
-		} else if (Capture.target === "screen") {
+		} else if (Capture.wholeScreen) {
 			take(whole(), null);
 		} else {
 			const window = windowAt(point);
@@ -153,7 +153,7 @@ PanelWindow {
 			readonly property rect hole: {
 				if (root.selected)
 					return root.selection;
-				if (Capture.target === "screen" && Capture.kind !== "colour")
+				if (Capture.wholeScreen && Capture.kind !== "colour")
 					return root.whole();
 				if (root.hovered && Capture.kind !== "colour")
 					return Qt.rect(root.hovered.x, root.hovered.y, root.hovered.width, root.hovered.height);
@@ -297,7 +297,7 @@ PanelWindow {
 			}
 			onPositionChanged: mouse => {
 				root.pointer = Qt.point(mouse.x, mouse.y);
-				if (pressed && Capture.kind !== "colour" && Capture.target !== "screen") {
+				if (pressed && Capture.kind !== "colour" && !Capture.wholeScreen) {
 					const dx = mouse.x - root.pressedAt.x;
 					const dy = mouse.y - root.pressedAt.y;
 					if (!root.dragging && Math.hypot(dx, dy) > 4)
@@ -308,7 +308,7 @@ PanelWindow {
 						root.selection = Qt.rect(x, y, Math.min(root.width, Math.max(mouse.x, root.pressedAt.x)) - x, Math.min(root.height, Math.max(mouse.y, root.pressedAt.y)) - y);
 					}
 				} else if (!pressed) {
-					root.hovered = Capture.target === "screen" ? null : root.windowAt(root.pointer);
+					root.hovered = Capture.wholeScreen ? null : root.windowAt(root.pointer);
 				}
 			}
 			onReleased: mouse => {
@@ -340,13 +340,13 @@ PanelWindow {
 			Keys.onReturnPressed: {
 				if (root.selected)
 					root.take(root.selection, null);
-				else if (Capture.target === "screen")
+				else if (Capture.wholeScreen)
 					root.take(root.whole(), null);
 			}
 			Keys.onSpacePressed: {
 				if (Capture.kind === "colour" || Capture.kind === "text")
 					return;
-				Capture.target = Capture.target === "screen" ? "area" : "screen";
+				Capture.target = Capture.nextTarget();
 				root.selection = Qt.rect(0, 0, 0, 0);
 			}
 		}

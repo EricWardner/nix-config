@@ -4,16 +4,17 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 
 // An orange frame round what's shared on this monitor: the whole screen,
-// the shared area, or the shared window while its workspace shows here,
-// over the window's own border. Hyprland can't keep a layer out of a screen
-// share, so the people watching see a screen's frame too; an area's frame
-// sits just outside it, and a window share is only the window.
+// the shared workspace while it shows here, the shared area, or the shared
+// window while its workspace shows here, over the window's own border.
+// Hyprland can't keep a layer out of a screen share, so the people watching
+// see a screen's frame too; an area's frame sits just outside it, and a
+// window share is only the window.
 PanelWindow {
 	id: root
 
 	required property ShellScreen modelData
 	readonly property HyprlandMonitor monitor: Hyprland.monitorFor(modelData)
-	readonly property bool wholeScreen: Sharing.kind === "screen" && Sharing.output === modelData.name
+	readonly property bool wholeScreen: (Sharing.kind === "screen" && Sharing.output === modelData.name) || (Sharing.kind === "workspace" && Sharing.workspace !== "" && monitor?.activeWorkspace?.name === Sharing.workspace)
 	readonly property bool area: Sharing.kind === "region" && Sharing.output === modelData.name
 	// The shared window's box here, in this monitor's logical pixels
 	readonly property var windowBox: {

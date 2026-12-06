@@ -12,12 +12,17 @@ import Quickshell.Io
 // work. A recording counts down and runs in the centre island (RecordMode),
 // in a scope of its own, so restarting the shell doesn't end it. The same
 // overlay is the screen-share picker: islands-share-pick asks for a choice
-// of window, area or screen, and gets it back through a pipe.
+// of window, area, screen or workspace, and gets it back through a pipe.
 Singleton {
 	id: root
 
 	property string kind: "screenshot" // screenshot, record, text, colour, share
-	property string target: "area" // area, screen
+	property string target: "area" // area, screen, workspace (a share's only)
+	// Only a share can take a workspace: the portal streams it, wherever it
+	// shows, but nothing here can record or screenshot one
+	readonly property var targets: kind === "share" ? ["area", "screen", "workspace"] : ["area", "screen"]
+	// Taken whole, with a click anywhere on its screen
+	readonly property bool wholeScreen: target === "screen" || target === "workspace"
 	// The overlay's
 	property string phase: "idle" // idle, freezing, choosing
 	// A recording's, apart from the overlay's, so a share or a screenshot
@@ -68,6 +73,11 @@ Singleton {
 		open("share", "area");
 	}
 
+	// The target after this one, for Space
+	function nextTarget(): string {
+		return targets[(targets.indexOf(target) + 1) % targets.length];
+	}
+
 	// Closes the overlay, or with none up, ends a countdown
 	function cancel() {
 		if (phase !== "idle") {
@@ -102,11 +112,15 @@ Singleton {
 		phase = "idle";
 		if (kind === "share") {
 			const area = [rect.x, rect.y, rect.width, rect.height].map(Math.round);
-			const region = target !== "screen" && !window;
+			const region = !wholeScreen && !window;
 			// For the frame round the area (ShareFrame)
 			Sharing.pickedOutput = region ? screen.name : "";
 			Sharing.pickedRegion = Qt.rect(area[0], area[1], area[2], area[3]);
-			if (target === "screen")
+			// The workspace showing on the screen clicked, not a special one
+			// open over it
+			if (target === "workspace")
+				answer(monitor.activeWorkspace ? "workspace:" + monitor.activeWorkspace.name : "");
+			else if (target === "screen")
 				answer("screen:" + screen.name);
 			else if (window)
 				answer("window:" + window.address + "\t" + window.title);

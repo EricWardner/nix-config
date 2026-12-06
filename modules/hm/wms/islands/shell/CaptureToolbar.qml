@@ -18,8 +18,11 @@ Item {
 	readonly property bool targets: Capture.kind !== "colour" && Capture.kind !== "text"
 	readonly property string hint: {
 		const kind = Capture.kind;
-		if (kind === "share")
+		if (kind === "share") {
+			if (Capture.target === "workspace")
+				return "Click, or press Enter, to share this workspace";
 			return Capture.target === "screen" ? "Click, or press Enter, to share this screen" : "Drag to share an area, or click a window";
+		}
 		if (kind === "colour")
 			return "Click to pick a colour";
 		if (kind === "text")
@@ -84,7 +87,14 @@ Item {
 
 					Segmented {
 						visible: root.targets
-						options: [["area", "Area", Glyphs.rectangleDashed], ["screen", "Screen", Glyphs.display]]
+						options: {
+							const all = {
+								"area": ["area", "Area", Glyphs.rectangleDashed],
+								"screen": ["screen", "Screen", Glyphs.display],
+								"workspace": ["workspace", "Workspace", Glyphs.rectangleOffgrid]
+							};
+							return Capture.targets.map(target => all[target]);
+						}
 						chosen: Capture.target
 						onPicked: value => Capture.target = value
 					}
@@ -105,7 +115,7 @@ Item {
 					}
 
 					PillButton {
-						visible: root.targets && Capture.target === "screen"
+						visible: root.targets && Capture.wholeScreen
 						anchors.verticalCenter: parent.verticalCenter
 						primary: true
 						implicitHeight: 34
@@ -128,7 +138,7 @@ Item {
 				BarText {
 					leftPadding: 8
 					rightPadding: 8
-					text: [root.hint, root.targets ? "Space: " + (Capture.target === "screen" ? "area" : "screen") : "", "Esc: cancel"].filter(part => part !== "").join("   ·   ")
+					text: [root.hint, root.targets ? "Space: " + Capture.nextTarget() : "", "Esc: cancel"].filter(part => part !== "").join("   ·   ")
 					color: Theme.inkDim
 					font.pixelSize: 12
 				}
