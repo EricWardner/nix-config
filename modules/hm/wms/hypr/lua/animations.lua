@@ -4,14 +4,16 @@ hl.curve("linear", { type = "bezier", points = { { 0, 0 }, { 1, 1 } } })
 hl.curve("almostLinear", { type = "bezier", points = { { 0.5, 0.5 }, { 0.75, 1 } } })
 hl.curve("quick", { type = "bezier", points = { { 0.15, 0 }, { 0.1, 1 } } })
 
--- Hyprland's default spring: slightly underdamped (ratio ~0.78), so moves
--- settle with a pixel or two of overshoot instead of stopping on a curve
+-- Hyprland's default spring: slightly underdamped (ratio ~0.78), for new
+-- windows and workspace slides. Window moves and resizes stay on a curve: an
+-- app redraws at its new size at once, and the spring's long tail left the
+-- window's background and border creeping in behind it.
 hl.curve("easy", { type = "spring", mass = 1, stiffness = 238.1191, damping = 24.21279333 })
 
 for _, animation in ipairs({
 	{ leaf = "global", speed = 10, bezier = "default" },
 	{ leaf = "border", speed = 5.39, bezier = "easeOutQuint" },
-	{ leaf = "windows", speed = 4.79, spring = "easy" },
+	{ leaf = "windows", speed = 4.79, bezier = "easeOutQuint" },
 	{ leaf = "windowsIn", speed = 4.1, spring = "easy", style = "popin 87%" },
 	{ leaf = "windowsOut", speed = 1.49, bezier = "linear", style = "popin 87%" },
 	{ leaf = "fadeIn", speed = 1.73, bezier = "almostLinear" },
