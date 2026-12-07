@@ -6,7 +6,7 @@ import Quickshell
 // private-use characters from U+100000, unnamed in the font; these code
 // points were found by rendering them. SF Symbols has no logos, so the
 // launcher and the workspaces' app icons are Nerd Font glyphs, and where
-// that font has no logo either (Gather, Signal), an SVG in logos/.
+// that font has no logo either (Gather, Signal, Claude), an SVG in logos/.
 Singleton {
 	readonly property string sunMin: String.fromCodePoint(0x1001AB)
 	readonly property string sunMax: String.fromCodePoint(0x1001AD)
@@ -80,6 +80,7 @@ Singleton {
 		// Gather in its title (a terminal, a doc)
 		[/gather|work\.tiberius\.com/, "gather"],
 		[/^signal$/, "signal"],
+		[/^com\.anthropic\.Claude$/, "claude"],
 	]
 
 	// What AppIcon draws: { glyph } or { logo }, or null
