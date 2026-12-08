@@ -1,10 +1,10 @@
 import QtQuick
 import Quickshell
 
-// The notification centre: the clock's island grown into the time, date and
-// UTC, a calendar with a dot on each day with an event and the picked day's
-// events, beside what's playing and the notification history with Keep
-// Awake, Do Not Disturb and "Clear all". A click on the clock opens it (or
+// The notification centre: the clock's island grown into the time and zone,
+// the date and UTC, a calendar with a dot on each day with an event and the
+// picked day's events, beside what's playing and the notification history
+// with Keep Awake, Do Not Disturb and "Clear all". A click on the clock opens it (or
 // `qs ipc -c islands call panel toggle centre`); Esc or a click outside
 // closes it, as a popup does.
 IslandMode {
@@ -54,14 +54,28 @@ IslandMode {
 				Column {
 					id: time
 
-					BarText {
-						text: Qt.formatTime(clock.date, "h:mm AP")
-						color: Theme.ink
-						font.pixelSize: 34
-						font.weight: Font.DemiBold
+					// The time with its zone, small on the same baseline
+					Row {
+						spacing: 8
+
+						BarText {
+							id: now
+
+							text: Qt.formatTime(clock.date, "h:mm AP")
+							color: Theme.ink
+							font.pixelSize: 34
+							font.weight: Font.DemiBold
+						}
+
+						BarText {
+							anchors.baseline: now.baseline
+							text: Qt.formatDateTime(clock.date, "t")
+							color: Theme.inkDim
+							font.pixelSize: 18
+							font.weight: Font.Medium
+						}
 					}
 
-					// With the other zone the old bar's clock could show
 					BarText {
 						text: Qt.formatDate(clock.date, "dddd d MMMM") + " · " + String(clock.date.getUTCHours()).padStart(2, "0") + ":" + String(clock.date.getUTCMinutes()).padStart(2, "0") + " UTC"
 						color: Theme.inkDim
