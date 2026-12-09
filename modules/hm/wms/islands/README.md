@@ -4,7 +4,8 @@
 
 The desktop shell: a bar of islands that grow into panels, the notification
 server, the control centre, the capture overlay and Sky, the desktop of an
-empty workspace. The top of `default.nix` says how to run a development copy.
+empty workspace. The comment above the options in `default.nix` says how to
+run a development copy.
 
 This page is a map of what depends on what, for taking a piece out or
 moving the shell somewhere else.
@@ -18,7 +19,7 @@ moving the shell somewhere else.
     <td width="33%" align="center"><img src="shell/icons/hyprland.svg" width="56" alt="Hyprland"><br><b>The compositor</b><br><sub>Hyprland, configured in Lua</sub></td>
   </tr>
   <tr>
-    <td valign="top"><code>shell/</code>: 89 files, about 11,300 lines. Every island and panel, the notification server, the tray, the polkit agent, the capture overlay and Sky.</td>
+    <td valign="top"><code>shell/</code>: 96 files, about 12,000 lines. Every island and panel, the notification server, the tray, the polkit agent, the capture overlay and Sky.</td>
     <td valign="top">About 3,100 lines. <code>bar-tools</code>: the push-to-talk daemon and the mic and webcam watchers. <code>islands-agent</code>: the Wi-Fi, Bluetooth and keyring prompts. <code>capture-preview</code>: the GTK window a capture opens in.</td>
     <td valign="top">Ten of the shell's files talk to it, listed <a href="#what-is-tied-to-hyprland">below</a>. Keybinds and blur rules live in <a href="../hypr"><code>../hypr</code></a>.</td>
   </tr>
@@ -121,8 +122,8 @@ flowchart TB
   `Host.qml` and the scripts). Nothing in `shell/` is generated, which is why
   a checkout runs with `qs -p`.
 - **The singletons** hold all state and talk to the outside: one file per
-  subject, each usable from any island. `Theme` is used by 57 files, `Glyphs`
-  by 26, `Panels` (which panel is open, and on which screen) by 23; the rest
+  subject, each usable from any island. `Theme` is used by 58 files, `Glyphs`
+  by 27, `Panels` (which panel is open, and on which screen) by 26; the rest
   by a handful each.
 - **An island** is an `Island` holding one or more `IslandMode`s: the pill at
   rest, and what it grows into. `Bar.qml` declares each island and names it
@@ -158,6 +159,7 @@ flowchart LR
   net["Net.qml"]
   bar["Bar.qml"]
   sky["Sky.qml"]
+  wifi["WifiPage.qml"]
   bind["Super+W in ../hypr"]
 
   script -- "~/.cache/islands/weather.json" --> weather
@@ -176,12 +178,13 @@ flowchart LR
   frame --> theme
   bar --> pill
   sky -- "one line of weather" --> weather
+  wifi -- "the public IP" --> weather
   bind -- "panel toggle weather" --> panels
 
   classDef qml fill:#359757,stroke:#1f6b3a,color:#fff
   classDef glue fill:#6b7280,stroke:#4b5563,color:#fff
   classDef hyprLang fill:#0e8fa8,stroke:#0b6e82,color:#fff
-  class weather,almanac,icon,pill,panel,frame,theme,panels,net,bar,sky qml
+  class weather,almanac,icon,pill,panel,frame,theme,panels,net,bar,sky,wifi qml
   class script glue
   class bind hyprLang
 ```
@@ -205,10 +208,10 @@ flowchart LR
   panel is open. Neither imports anything of Hyprland's: the pill is told
   which of Quickshell's screens it is on.
 - **To remove it from this shell**: the `WeatherIsland` in `Bar.qml` and its
-  name in the `islands` list, the weather line in `Sky.qml`, the row in
-  `KeysMode.qml`, the `weather` bind in `../hypr/hyprland.nix`,
-  `islandsWeather` with its two options in `default.nix`, and the
-  `islands-almanac` check in `flake.nix`.
+  name in the `islands` list, the weather line in `Sky.qml`, the Public IP
+  row in `WifiPage.qml`, the row in `KeysMode.qml`, the `weather` bind in
+  `../hypr/hyprland.nix`, `islandsWeather` with its two options in
+  `default.nix`, and the `islands-almanac` check in `flake.nix`.
 
 ## What is tied to Hyprland
 

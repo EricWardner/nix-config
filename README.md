@@ -26,8 +26,8 @@ notification centre, the status icons into the control centre. One grows at
 a time, out of the island you clicked, and Esc or a click anywhere else puts
 it back.
 
-It is one [Quickshell](https://quickshell.org) process, 89 QML files and
-about 11,000 lines, and it took the place of six programs: waybar, mako,
+It is one [Quickshell](https://quickshell.org) process, 95 QML files and
+about 12,000 lines, and it took the place of six programs: waybar, mako,
 swayosd, a Wi-Fi applet, blueman's applet and hyprpolkitagent. So the bar,
 the notifications, the volume popup, the Wi-Fi and Bluetooth lists, and the
 password prompts all look and move the same way, because they are the same
