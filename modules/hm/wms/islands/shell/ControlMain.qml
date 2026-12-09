@@ -15,8 +15,8 @@ Column {
 	readonly property PwNode sink: Pipewire.defaultAudioSink
 	readonly property PwNode source: Pipewire.defaultAudioSource
 	// The mics are pttd's while push-to-talk is armed
-	readonly property bool ptt: Desktop.mic.startsWith("ptt")
-	readonly property bool cameraOff: Desktop.webcam === "muted" || Desktop.webcam === "disconnected"
+	readonly property bool ptt: BarTools.mic.startsWith("ptt")
+	readonly property bool cameraOff: BarTools.webcam === "muted" || BarTools.webcam === "disconnected"
 
 	spacing: 10
 
@@ -58,7 +58,7 @@ Column {
 			width: (parent.width - parent.spacing) / 2
 			glyph: root.cameraOff ? Glyphs.videoSlash : Glyphs.video
 			title: "Camera"
-			subtitle: Desktop.webcam === "in-use" ? "In use" : Desktop.webcam === "disconnected" ? "None connected" : root.cameraOff ? "Off" : "On"
+			subtitle: BarTools.webcam === "in-use" ? "In use" : BarTools.webcam === "disconnected" ? "None connected" : root.cameraOff ? "Off" : "On"
 			on: !root.cameraOff
 			onToggled: Desktop.launch(["sudo", "/run/current-system/sw/bin/webcam-toggle", "toggle"])
 		}
@@ -67,10 +67,10 @@ Column {
 			width: (parent.width - parent.spacing) / 2
 			glyph: Glyphs.mic
 			title: "Push-to-talk"
-			subtitle: Desktop.mic === "ptt-active" ? "Talking" : root.ptt ? "Hold Right Alt" : "Off"
+			subtitle: BarTools.mic === "ptt-active" ? "Talking" : root.ptt ? "Hold " + BarTools.pttKey : "Off"
 			on: root.ptt
 			// Green while Right Alt is held, as the bar's mic gets its dot
-			tint: Desktop.mic === "ptt-active" ? Theme.green : Theme.accent
+			tint: BarTools.mic === "ptt-active" ? Theme.green : Theme.accent
 			onToggled: Desktop.launch(["micctl", "ptt"])
 		}
 	}
@@ -139,8 +139,8 @@ Column {
 
 				BarText {
 					anchors.right: parent.right
-					text: Desktop.mic === "ptt-active" ? "Talking" : root.ptt ? "Muted until you hold Right Alt" : root.source?.audio?.muted ? "Muted" : ""
-					color: Desktop.mic === "ptt-active" ? Theme.inkGreen : Theme.inkDim
+					text: BarTools.mic === "ptt-active" ? "Talking" : root.ptt ? "Muted until you hold " + BarTools.pttKey : root.source?.audio?.muted ? "Muted" : ""
+					color: BarTools.mic === "ptt-active" ? Theme.inkGreen : Theme.inkDim
 					font.pixelSize: 12
 				}
 			}
@@ -148,7 +148,7 @@ Column {
 			Slider {
 				width: parent.width
 				value: root.source?.audio?.volume ?? 0
-				dimmed: Desktop.mic === "ptt-muted" || Desktop.mic === "muted"
+				dimmed: BarTools.mic === "ptt-muted" || BarTools.mic === "muted"
 				onMoved: value => {
 					if (root.source?.audio)
 						root.source.audio.volume = value;

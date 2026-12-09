@@ -46,12 +46,12 @@ IslandMode {
 		// A left or middle click turns the cameras off or on; a right click
 		// opens (or closes) the camera settings
 		BarIcon {
-			readonly property bool off: Desktop.webcam === "muted" || Desktop.webcam === "disconnected"
+			readonly property bool off: BarTools.webcam === "muted" || BarTools.webcam === "disconnected"
 
 			glyph: off ? Glyphs.videoSlash : Glyphs.video
 			glyphs: [Glyphs.video, Glyphs.videoSlash]
 			tint: off ? Theme.dim : Theme.fg
-			live: Desktop.webcam === "in-use"
+			live: BarTools.webcam === "in-use"
 			dotShift: 2
 			onClicked: mouse => Desktop.launch(mouse.button === Qt.RightButton ? ["camera-settings"] : ["sudo", "/run/current-system/sw/bin/webcam-toggle", "toggle"])
 		}
@@ -63,10 +63,10 @@ IslandMode {
 			glyph: ({
 					"muted": Glyphs.micSlash,
 					"ptt-muted": Glyphs.micSlashFill
-				})[Desktop.mic] ?? Glyphs.mic
+				})[BarTools.mic] ?? Glyphs.mic
 			glyphs: [Glyphs.mic, Glyphs.micSlash, Glyphs.micSlashFill]
-			tint: Desktop.mic === "muted" ? Theme.dim : Desktop.mic === "ptt-muted" ? Theme.red : Theme.fg
-			live: Desktop.mic === "ptt-active"
+			tint: BarTools.mic === "muted" ? Theme.dim : BarTools.mic === "ptt-muted" ? Theme.red : Theme.fg
+			live: BarTools.mic === "ptt-active"
 			onClicked: mouse => Desktop.launch(mouse.button === Qt.LeftButton ? ["micctl", "ptt"] : mouse.button === Qt.MiddleButton ? ["micctl", "mute"] : ["pavucontrol"])
 		}
 

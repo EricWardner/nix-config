@@ -103,26 +103,26 @@ IslandMode {
 		// A click arms or disarms push-to-talk, as the bar's mic does
 		Detail {
 			readonly property var state: ({
-					"ptt-muted": [Glyphs.micSlash, "Hold Right Alt to talk"],
+					"ptt-muted": [Glyphs.micSlash, "Hold " + BarTools.pttKey + " to talk"],
 					"ptt-active": [Glyphs.mic, "Talking"],
 					"muted": [Glyphs.micSlash, "Muted"],
 					"on": [Glyphs.mic, "Mic on"]
-				})[Desktop.mic] ?? null
+				})[BarTools.mic] ?? null
 
 			visible: state !== null
 			glyph: state?.[0] ?? ""
 			label: state?.[1] ?? ""
-			live: Desktop.mic === "ptt-active"
+			live: BarTools.mic === "ptt-active"
 			clickable: true
 			onClicked: Desktop.launch(["micctl", "ptt"])
 		}
 
 		// A click turns the cameras off or on, as the bar's camera does
 		Detail {
-			visible: Desktop.webcam !== "" && Desktop.webcam !== "disconnected"
-			glyph: Desktop.webcam === "muted" ? Glyphs.videoSlash : Glyphs.video
-			label: Desktop.webcam === "in-use" ? "On" : "Off"
-			live: Desktop.webcam === "in-use"
+			visible: BarTools.webcam !== "" && BarTools.webcam !== "disconnected"
+			glyph: BarTools.webcam === "muted" ? Glyphs.videoSlash : Glyphs.video
+			label: BarTools.webcam === "in-use" ? "On" : "Off"
+			live: BarTools.webcam === "in-use"
 			clickable: true
 			onClicked: Desktop.launch(["sudo", "/run/current-system/sw/bin/webcam-toggle", "toggle"])
 		}

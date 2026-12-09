@@ -59,7 +59,7 @@ flowchart TB
     islands["The islands in the bar<br/>Centre, Weather, Job, Event, Dnd, Status, Tray"]
     frame["The island framework<br/>Island, IslandMode, Morph, Flight, BarText"]
     panels["Panels<br/>which panel is open, on which screen"]
-    state["The other singletons<br/>Theme, Glyphs, Net, Weather, Inbox, Battery,<br/>Media, Events, Desktop, Host, ..."]
+    state["The other singletons<br/>Theme, Glyphs, Net, Weather, Inbox, Battery,<br/>Media, Events, BarTools, Desktop, Host, ..."]
 
     subgraph tied["The ten files that use Hyprland"]
       seam["Compositor<br/>the focused screen, an empty workspace"]

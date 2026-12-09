@@ -97,7 +97,7 @@ Column {
 		glyph: Glyphs.mic
 		current: root.source
 		devices: root.devices.filter(n => !n.isSink)
-		dimmed: Desktop.mic === "ptt-muted" || Desktop.mic === "muted"
+		dimmed: BarTools.mic === "ptt-muted" || BarTools.mic === "muted"
 		onPicked: node => Pipewire.preferredDefaultAudioSource = node
 	}
 
