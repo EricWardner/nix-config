@@ -106,84 +106,6 @@ let
     ];
     text = builtins.readFile ./islands-usage;
   };
-  # Claude Code's prompt and agent hooks (~/.claude/settings.json) call it to
-  # put a prompt still being worked on in the job island
-  islandsClaudeJob = pkgs.writeShellApplication {
-    name = "islands-claude-job";
-    runtimeInputs = with pkgs; [
-      jq
-      coreutils
-      util-linux
-    ];
-    text = builtins.readFile ./islands-claude-job;
-  };
-  # Those hooks, by event. Claude Code keeps its own settings in the same
-  # file (the model, permissions), so they're merged into it on each switch
-  # rather than the file being a link into the store. Hooks already there
-  # that call islands-claude-job are replaced; any others are left alone.
-  claudeHooks = pkgs.writeText "islands-claude-hooks.json" (
-    builtins.toJSON (
-      lib.mapAttrs
-        (_: action: [
-          {
-            hooks = [
-              {
-                type = "command";
-                command = "islands-claude-job ${action} 2>/dev/null || true";
-                timeout = 5;
-              }
-            ];
-          }
-        ])
-        {
-          UserPromptSubmit = "start";
-          Stop = "stop";
-          SessionEnd = "end";
-          SubagentStart = "agent-start";
-          SubagentStop = "agent-stop";
-        }
-    )
-  );
-  installClaudeHooks = pkgs.writeShellApplication {
-    name = "islands-install-claude-hooks";
-    runtimeInputs = with pkgs; [
-      jq
-      coreutils
-    ];
-    text = ''
-      settings=$HOME/.claude/settings.json
-      mkdir -p "$(dirname "$settings")"
-      [ -s "$settings" ] || echo "{}" >"$settings"
-      # Through a link (into a dotfiles checkout, say) to the file itself,
-      # so the link stays one
-      settings=$(realpath "$settings")
-      # A file jq can make nothing of (a slip in a hand edit) is left as it
-      # is, with a warning: failing here would stop the whole switch
-      if ! jq --slurpfile ours ${claudeHooks} '
-        def ours: (.command? // "") | tostring | contains("islands-claude-job");
-        # A group of hooks less ours: gone if ours were all it had
-        def others:
-          if type == "object" and (.hooks | type) == "array" and any(.hooks[]; ours)
-          then .hooks |= map(select(ours | not)) | select(.hooks | length > 0)
-          else . end;
-        .hooks = (reduce ($ours[0] | to_entries[]) as $event (.hooks // {};
-          .[$event.key] = ((.[$event.key] // [])
-            | if type == "array" then map(others) else error("not a list") end
-          ) + $event.value))
-      ' "$settings" >"$settings.new"; then
-        echo "islands: $settings could not be read; the job island hooks were not installed" >&2
-        rm -f "$settings.new"
-        exit 0
-      fi
-      # Only when the hooks differ: not for formatting alone
-      if [ "$(jq -S . "$settings")" = "$(jq -S . "$settings.new")" ]; then
-        rm "$settings.new"
-      else
-        chmod --reference="$settings" "$settings.new"
-        mv "$settings.new" "$settings"
-      fi
-    '';
-  };
   # system-monitor [FILTER]: btop in a window, showing only the processes
   # that match FILTER if there is one. The control centre's load line opens
   # it, and so does a row of the battery page's "right now" list, for that
@@ -237,6 +159,8 @@ in
   #
   # (Run a second copy beside the service with ISLANDS_NO_AGENT=1, so it
   # leaves the prompts, polkit's too, to the running one.)
+  imports = [ ./claude-jobs.nix ];
+
   options.modules.islands = {
     # The Hyprland module turns it on (wms/hypr): the shell still needs
     # Hyprland for its workspaces, windows and captures (see its README)
@@ -316,7 +240,6 @@ in
       islandsCapture
       islandsCalendar
       islandsWeather
-      islandsClaudeJob
       islandsUsage
       # nm-connection-editor, behind the Wi-Fi page's "Network settings…"
       pkgs.networkmanagerapplet
@@ -327,12 +250,6 @@ in
     # Tells the bar what each terminal is running, for its job island
     # (shell/Jobs.qml)
     programs.zsh.initContent = lib.mkAfter (builtins.readFile ./islands-jobs.zsh);
-
-    # And what each Claude Code session is doing: its hooks, kept in
-    # ~/.claude/settings.json (claudeHooks, above)
-    home.activation.islandsClaudeHooks = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      run ${lib.getExe installClaudeHooks}
-    '';
 
     # blueman-manager (Bluetooth settings…) starts blueman's applet, whose
     # agent would take pairing from islands-agent, with a tray icon
