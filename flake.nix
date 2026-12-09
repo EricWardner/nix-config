@@ -6,9 +6,9 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    # Claude Code and Claude Desktop. Deliberately does NOT follow our
-    # nixpkgs: they are built against numtide's pin so their binary cache
-    # (cache.numtide.com, in modules/nixos) stays hit.
+    # Claude Code, Claude Desktop and GitNexus. Deliberately does NOT follow
+    # our nixpkgs: they are built against numtide's pin so their binary
+    # cache (cache.numtide.com, in modules/nixos) stays hit.
     llm-agents.url = "github:numtide/llm-agents.nix";
     home-manager = {
       url = "github:nix-community/home-manager";
@@ -69,7 +69,9 @@
         overlays = [
           # numtide's own builds (what their cache holds), not rebuilt
           # against our nixpkgs
-          (_: _: { inherit (llm-agents.packages.${system}) claude-code claude-desktop; })
+          (_: _: {
+            inherit (llm-agents.packages.${system}) claude-code claude-desktop gitnexus;
+          })
           self.overlays.default
         ];
       };

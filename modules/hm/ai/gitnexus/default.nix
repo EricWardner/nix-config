@@ -20,8 +20,11 @@ in
 
     package = mkOption {
       type = types.package;
-      default = pkgs.callPackage ./package.nix { };
-      description = "The gitnexus package to install";
+      default = pkgs.gitnexus;
+      description = ''
+        The gitnexus package to install: numtide's llm-agents build, which
+        the flake's overlay puts in pkgs.
+      '';
     };
 
     analyzeExtraFlags = mkOption {
