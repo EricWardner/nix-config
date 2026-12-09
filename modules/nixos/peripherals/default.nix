@@ -24,7 +24,6 @@ in
     modules.peripherals.enable = mkEnableOption "Enable peripheral configuration" // {
       default = true;
     };
-    modules.peripherals.obs.enable = mkEnableOption "Enable OBS virtual camera";
     modules.peripherals.scarlettRite.enable = mkEnableOption "Enable Scarlett Rite";
     modules.peripherals.webcam.enable = mkEnableOption "Enable webcam toggle" // {
       default = true;
@@ -42,33 +41,12 @@ in
         ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ENV{ID_USB_INTERFACES}=="*:0101*", TEST=="power/control", ATTR{power/control}="on"
       '';
 
-      boot = {
-        # snd_aloop is deliberately OBS-gated: it only exists to route the
-        # Scarlett through a loopback device for OBS, so with obs.enable off
-        # the scarlettRite option just sets the snd_usb_audio modprobe options.
-        kernelModules = mkIf cfg.obs.enable (
-          [ "v4l2loopback" ] ++ (if cfg.scarlettRite.enable then [ "snd_aloop" ] else [ ])
-        );
-        extraModulePackages = mkIf cfg.obs.enable [ config.boot.kernelPackages.v4l2loopback.out ];
-        extraModprobeConfig =
-          (
-            if cfg.obs.enable then
-              ''
-                options v4l2loopback devices=1 video_nr=1 card_label="Virtual Camera" exclusive_caps=1
-              ''
-            else
-              ""
-          )
-          + (
-            if cfg.scarlettRite.enable then
-              ''
-                options snd_usb_audio vid=0x1235 pid=0x8212 device_setup=1
-              ''
-            else
-              ""
-          );
-      };
     }
+    (mkIf cfg.scarlettRite.enable {
+      boot.extraModprobeConfig = ''
+        options snd_usb_audio vid=0x1235 pid=0x8212 device_setup=1
+      '';
+    })
     (mkIf cfg.webcam.enable {
       environment.systemPackages = [ webcamToggle ];
 

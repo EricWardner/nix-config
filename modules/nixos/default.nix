@@ -9,7 +9,6 @@ let
   inherit (lib)
     mkIf
     mkOption
-    mkEnableOption
     types
     ;
   cfg = config.modules;
@@ -27,9 +26,6 @@ in
   ];
 
   options = {
-    modules.enable = mkEnableOption "Enable NixOS modules" // {
-      default = true;
-    };
     modules.timeZone = mkOption {
       type = types.nullOr types.str;
       default = null;
@@ -40,13 +36,8 @@ in
         (modules.islands.followTimeZone in the home config).
       '';
     };
-    modules.hostName = mkOption {
-      type = types.str;
-      default = "";
-      description = "The system hostname.";
-    };
   };
-  config = mkIf cfg.enable {
+  config = {
     nix = {
       channel.enable = false;
       settings = {
@@ -96,8 +87,8 @@ in
       # starts to get the menu.
       loader.timeout = 0;
       # Themed boot splash (stylix's plymouth target) that also asks for the
-      # disk password. Both hosts load their GPU driver in the initrd
-      # (amdgpu, i915), so it comes up at native resolution.
+      # disk password. The GPU driver (amdgpu) loads in the initrd, so it
+      # comes up at native resolution.
       plymouth.enable = true;
       # Disable(quiet) most of the logging that happens during boot. The
       # initrd is systemd's (nixpkgs dropped the scripted one).
@@ -109,7 +100,6 @@ in
     };
 
     networking = {
-      hostName = cfg.hostName;
       firewall = {
         enable = true;
       };
@@ -126,8 +116,8 @@ in
           interval = 300;
         };
       };
-      # NetworkManager turns this on for mobile broadband; neither host has
-      # a cellular modem.
+      # NetworkManager turns this on for mobile broadband; this host has
+      # no cellular modem.
       modemmanager.enable = false;
     };
 

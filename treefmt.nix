@@ -2,9 +2,7 @@
 {
   projectRootFile = "flake.nix";
   settings.global.excludes = [
-    "CODEOWNERS"
     ".envrc"
-    "**/*.encrypted"
   ];
   programs = {
     shellcheck.enable = true;
@@ -13,8 +11,6 @@
       indent_size = 2;
     };
     stylua.enable = true;
-    # Currently, goimports is not working in treefmt, awaiting a fix
-    # goimports.enable = true;
     deadnix.enable = true;
     nixfmt.enable = true;
     # Run deadnix first, then run nixfmt by increasing the priority of nixfmt

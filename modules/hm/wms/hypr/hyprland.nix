@@ -12,7 +12,7 @@ let
     mkOption
     types
     ;
-  inherit (builtins) map toString;
+  inherit (builtins) map;
 
   # Binary paths
   ghostty = "${pkgs.ghostty}/bin/ghostty";
@@ -95,24 +95,7 @@ in
             };
 
             resolution = mkOption {
-              type = types.either types.str (
-                types.submodule {
-                  options = {
-                    width = mkOption {
-                      type = types.int;
-                      example = 1920;
-                    };
-                    height = mkOption {
-                      type = types.int;
-                      example = 1080;
-                    };
-                    refreshRate = mkOption {
-                      type = types.int;
-                      default = 60;
-                    };
-                  };
-                }
-              );
+              type = types.str;
               default = "preferred";
               example = "highres";
               description = ''
@@ -120,7 +103,7 @@ in
                 - "highres" - Highest supported resolution
                 - "preferred" - Use monitor's preferred mode
                 - "highrr" - Highest supported refresh rate
-                - { width = 1920; height = 1080; refreshRate = 60; } - Explicit resolution
+                - "1920x1080@60" - An explicit mode
               '';
             };
 
@@ -237,16 +220,6 @@ in
             angle = 45;
           };
           inactiveGradient = rgb colors.base00;
-
-          # Helper function to build resolution string
-          buildResolution =
-            m:
-            if builtins.isAttrs m.resolution then
-              # Structured resolution
-              "${toString m.resolution.width}x${toString m.resolution.height}@${toString m.resolution.refreshRate}"
-            else
-              # String resolution (preferred, highrr, highres, etc.)
-              m.resolution;
         in
         {
           env =
@@ -278,7 +251,7 @@ in
             map (m: {
               output = m.name;
               disabled = !m.enabled;
-              mode = buildResolution m;
+              mode = m.resolution;
               inherit (m) position scale transform;
             }) cfg.monitors
             ++ [

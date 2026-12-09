@@ -5,8 +5,8 @@
     ./disks.nix
     ../../modules/nixos
   ];
+  networking.hostName = "framework";
   modules = {
-    hostName = "framework";
     peripherals = {
       enable = true;
       scarlettRite.enable = true;
