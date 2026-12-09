@@ -4,20 +4,10 @@
   lib,
   ...
 }:
-let
-  chromeHere = pkgs.writeShellApplication {
-    name = "chrome-here";
-    runtimeInputs = [
-      pkgs.hyprland
-      pkgs.jq
-      config.programs.google-chrome.finalPackage
-    ];
-    text = builtins.readFile ./chrome-here;
-  };
-in
 {
   imports = [
     ./wms
+    ./chrome
     ./git
     ./yubikey
     ./editors
@@ -113,12 +103,6 @@ in
       mimeApps = {
         enable = true;
         defaultApplications = {
-          "x-scheme-handler/https" = [ "chrome-here.desktop" ];
-          "x-scheme-handler/http" = [ "chrome-here.desktop" ];
-          "text/html" = [ "chrome-here.desktop" ];
-          # Chrome claims PDFs itself, through google-chrome.desktop, which
-          # skips chrome-here and opens them on some other workspace
-          "application/pdf" = [ "chrome-here.desktop" ];
           "inode/directory" = [ "thunar.desktop" ];
         }
         # Text and code in VS Code. Only text/plain was claimed (by code),
@@ -174,27 +158,8 @@ in
           "image/webp"
         ] (_: [ "org.gnome.Loupe.desktop" ]);
       };
-      desktopEntries."com.google.Chrome" = {
-        name = "Google Chrome (duplicate)";
-        noDisplay = true;
-        exec = "";
-      };
-      # Links open in Chrome on the workspace they're clicked from
-      desktopEntries.chrome-here = {
-        name = "Google Chrome (this workspace)";
-        noDisplay = true;
-        exec = "${chromeHere}/bin/chrome-here %U";
-        mimeType = [
-          "x-scheme-handler/http"
-          "x-scheme-handler/https"
-          "text/html"
-          "application/pdf"
-        ];
-      };
     };
     home = {
-      # CLI tools open links through $BROWSER, not xdg-open
-      sessionVariables.BROWSER = "${chromeHere}/bin/chrome-here";
       packages = with pkgs; [
         # DevOpts
         awscli2
@@ -213,7 +178,6 @@ in
         tmux
         tree
         jq
-        yubikey-manager
         outfieldr
         libsecret # secret-tool: the keyring from the shell
 
