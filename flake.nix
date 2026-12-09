@@ -139,9 +139,14 @@
             CONTEXT_DOCS_ROOT = "/home/ewardner/nix-config/.claude";
           };
         };
-        # Rust toolchain for pkgs/bar-tools and pkgs/islands-agent:
-        # `nix develop .#bar-tools`
+        # Rust toolchain for the packages in pkgs/, with what each needs to
+        # build (capture-preview's GTK): `nix develop .#bar-tools`
         bar-tools = pkgs.mkShell {
+          inputsFrom = with pkgs; [
+            bar-tools
+            islands-agent
+            capture-preview
+          ];
           packages = with pkgs; [
             cargo
             rustc
