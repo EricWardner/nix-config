@@ -69,10 +69,6 @@ Singleton {
 		return network?.signalStrength ?? 0;
 	}
 
-	function strengthGlyph(network: var): string {
-		return Glyphs.wifiStrength[Math.min(3, Math.floor(strength(network) * 4))];
-	}
-
 	function secured(network: var): bool {
 		return network?.security !== WifiSecurityType.Open && network?.security !== WifiSecurityType.Owe;
 	}

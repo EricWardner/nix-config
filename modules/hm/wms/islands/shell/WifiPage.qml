@@ -25,6 +25,11 @@ Column {
 			network.connect();
 	}
 
+	// One of four Wi-Fi icons, by the network's signal
+	function strengthGlyph(network: var): string {
+		return Glyphs.wifiStrength[Math.min(3, Math.floor(Net.strength(network) * 4))];
+	}
+
 	spacing: 10
 	onVisibleChanged: {
 		if (!visible) {
@@ -354,7 +359,7 @@ Column {
 
 					ListRow {
 						width: parent.width
-						glyph: Net.strengthGlyph(entry.modelData)
+						glyph: root.strengthGlyph(entry.modelData)
 						title: entry.modelData.name
 						subtitle: entry.modelData.stateChanging ? "Connecting…" : entry.modelData.known ? "Saved" : ""
 						trailing: Net.secured(entry.modelData) ? Glyphs.lock : ""
