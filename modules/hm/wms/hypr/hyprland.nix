@@ -67,9 +67,6 @@ let
     mediaPlayPause = "${playerctl} play-pause";
     mediaPrevious = "${playerctl} previous";
   };
-  launch =
-    command:
-    "${pkgs.hyprland}/bin/hyprctl dispatch " + lib.escapeShellArg "hl.dsp.exec_cmd(${toLua command})";
   launchOnWorkspace =
     command: workspace:
     "${pkgs.hyprland}/bin/hyprctl dispatch "
@@ -171,9 +168,6 @@ in
           "systemctl --user stop hyprland-session.target"
           "systemctl --user start hyprland-session.target"
           "systemctl --user restart xdg-desktop-portal.service"
-          # Tether's tray icon (the system's, from modules/nixos/tether.nix),
-          # which starts tetherd
-          (launch "tether-gtk --tray")
           # Slack started before the Wi-Fi connected stays broken after the
           # network comes up, so the apps wait for a connection (offline,
           # they start after 30s anyway).

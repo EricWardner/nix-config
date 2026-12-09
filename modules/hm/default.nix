@@ -10,6 +10,7 @@
     ./chrome
     ./git
     ./yubikey
+    ./tether.nix
     ./editors
     ./shells
     ./terminals

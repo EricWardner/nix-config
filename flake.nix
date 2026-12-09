@@ -72,6 +72,9 @@
           (_: _: {
             inherit (llm-agents.packages.${system}) claude-code claude-desktop gitnexus;
           })
+          # Tether from its own flake, for the system (programs.tether) and
+          # the home's services (modules/hm/tether) alike
+          inputs.tether.overlays.default
           self.overlays.default
         ];
       };
