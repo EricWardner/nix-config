@@ -6,9 +6,9 @@
 //! `muted` and `talking` flags, set once the server has confirmed the mutes
 //! (a USB mic asleep behind a hub takes ~300ms), never micctl's request.
 //!
-//! Usage: pttd [KEYBOARD]. The key is read straight from that evdev device
-//! (default: keyd's virtual keyboard, so real keyboards coming and going
-//! never matter), and mutes go to the audio server in one write. Anything
+//! Usage: pttd KEYBOARD. The key is read straight from that evdev device (a
+//! virtual one, such as keyd's, means real keyboards can come and go
+//! unnoticed), and mutes go to the audio server in one write. Anything
 //! that could hide a key release (dropped events, the keyboard vanishing,
 //! startup) counts as the key being up: pttd fails muted.
 
@@ -27,7 +27,6 @@ use rustix::event::{PollFd, PollFlags};
 use rustix::fs::{Mode, OFlags};
 use rustix::io::Errno;
 
-const DEFAULT_KEYBOARD: &str = "/dev/input/by-id/keyd-virtual-keyboard-event-kbd";
 const RECONNECT: Duration = Duration::from_secs(2);
 /// Source events come in bursts (a hotplugged device adds several sources,
 /// a batch of mutes lands one by one), so the list reloads this long after
@@ -135,9 +134,10 @@ fn publish(talking: bool, muted: bool) {
 }
 
 fn main() {
-    let keyboard_path = std::env::args_os()
-        .nth(1)
-        .map_or_else(|| PathBuf::from(DEFAULT_KEYBOARD), PathBuf::from);
+    let Some(keyboard_path) = std::env::args_os().nth(1).map(PathBuf::from) else {
+        eprintln!("usage: pttd KEYBOARD (an evdev device under /dev/input)");
+        std::process::exit(2);
+    };
     let mut ptt = match setup(keyboard_path) {
         Ok(ptt) => ptt,
         Err(e) => {
