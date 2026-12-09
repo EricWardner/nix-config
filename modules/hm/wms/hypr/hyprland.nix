@@ -125,11 +125,7 @@ in
             };
 
             scale = mkOption {
-              type = types.oneOf [
-                types.str
-                types.ints.positive
-                types.positiveFloat
-              ];
+              type = types.either types.str types.numbers.positive;
               default = "1";
             };
             position = mkOption {
