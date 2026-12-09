@@ -1,7 +1,6 @@
 {
   pkgs,
   modulesPath,
-  system,
   user,
   ...
 }:
@@ -38,7 +37,6 @@ in
     "flakes"
   ];
 
-  nixpkgs.hostPlatform = system;
   networking.wireless.enable = true;
   environment.systemPackages = with pkgs; [
     run-install
