@@ -302,7 +302,7 @@ IslandMode {
 						// (Almanac.until): the clock and this make the time above
 						readonly property int minutes: root.sky ? Math.max(1, Math.floor(root.sky.next.time / sun.minute) - Math.floor(Weather.now / sun.minute)) : 0
 
-						text: root.sky ? "in " + (minutes >= 60 ? Math.floor(minutes / 60) + " h " + minutes % 60 + " min" : minutes + " min") : ""
+						text: root.sky ? "in " + (minutes >= 60 ? Math.floor(minutes / 60) + "h " + minutes % 60 + "m" : minutes + "m") : ""
 						color: root.dim(0.52)
 						font.pixelSize: 12
 					}
