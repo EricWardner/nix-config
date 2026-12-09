@@ -84,8 +84,10 @@ Column {
 				rows.push(["Signal", link[0] + "%"], ["Speed", link[1]]);
 				rows.push(["Channel", link[2] + " · " + band(parseInt(link[3]))]);
 			}
-			// The first IPv6 address: the others are temporary ones
-			for (const [label, values] of [["IPv4", ipv4], ["Gateway", gateway], ["DNS", dns], ["IPv6", ipv6.slice(0, 1)]]) {
+			// The first IPv6 address: the others are temporary ones. The public
+			// one is the weather's lookup (Weather.publicIp), there once found.
+			const publicIp = Weather.publicIp ? [Weather.publicIp] : [];
+			for (const [label, values] of [["IPv4", ipv4], ["Public IP", publicIp], ["Gateway", gateway], ["DNS", dns], ["IPv6", ipv6.slice(0, 1)]]) {
 				if (values.length > 0)
 					rows.push([label, values.join(", ")]);
 			}
@@ -98,14 +100,12 @@ Column {
 		radius: 16
 		color: Theme.alpha(Theme.ink, 0.06)
 
-		onExpandedChanged: {
-			if (expanded)
-				read.running = true;
-		}
-
+		// Read on expanding, and again as the page opens, or it shows the
+		// last network's
 		Timer {
 			interval: 5000
 			repeat: true
+			triggeredOnStart: true
 			running: card.expanded && root.visible
 			onTriggered: read.running = true
 		}

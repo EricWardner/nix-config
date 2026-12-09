@@ -27,6 +27,13 @@ Singleton {
 	readonly property string place: ready ? forecast.place ?? "" : ""
 	readonly property string updated: ready ? Qt.formatTime(new Date(forecast.fetched * 1000), "h:mm AP") : ""
 
+	// The public IP address the machine was found by, for the Wi-Fi details:
+	// only once found since this shell started or the network last changed,
+	// as before that it's the last network's. ipinfo answers over IPv4 only.
+	property var found: null // place.json: {ip, found (seconds)}
+	property real networkSince: Date.now() / 1000
+	readonly property string publicIp: found?.ip && found.found >= networkSince ? found.ip : ""
+
 	// Rain or snow coming in the next hours, or falling now (Almanac.outlook)
 	readonly property var outlook: current ? Almanac.outlook(current, hours) : null
 	// "Rain from 6 PM, up to 80% at 7 PM."
@@ -109,6 +116,20 @@ Singleton {
 		}
 	}
 
+	FileView {
+		id: placeFile
+
+		path: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/islands/place.json"
+		printErrors: false
+		onLoaded: {
+			try {
+				root.found = JSON.parse(text());
+			} catch (e) {
+				console.warn("islands: can't read place.json:", e);
+			}
+		}
+	}
+
 	// The network it's on, to look for the machine again when that becomes
 	// a different one, which may be a different place: not the first one
 	// seen (the shell's start finds it anyway), nor the same one back
@@ -119,8 +140,10 @@ Singleton {
 	onNetworkChanged: {
 		if (network === "")
 			return;
-		if (lastNetwork !== "" && network !== lastNetwork)
+		if (lastNetwork !== "" && network !== lastNetwork) {
+			networkSince = Date.now() / 1000;
 			moved.restart();
+		}
 		lastNetwork = network;
 	}
 
@@ -153,6 +176,9 @@ Singleton {
 			onRead: line => console.warn("islands-weather:", line)
 		}
 		onExited: code => {
+			// The place is written before the forecast is asked for, so a
+			// run that fails may still have found it
+			placeFile.reload();
 			if (code === 0)
 				cache.reload();
 			// A relocate() came while this ran, which didn't look: the run
@@ -172,7 +198,8 @@ Singleton {
 	// most of that after waking. Also tries a failed fetch again, as one on
 	// waking fails until the network is back. After an hour or more (asleep
 	// in a bag, say) it may be somewhere else on a network of the same
-	// name, a phone's, so that fetch looks for it again.
+	// name, a phone's, so that fetch looks for it again, and the public IP
+	// hides until it has.
 	Timer {
 		interval: 60 * 1000
 		repeat: true
@@ -181,8 +208,10 @@ Singleton {
 			const age = root.forecast ? Date.now() / 1000 - root.forecast.fetched : Infinity;
 			if (fetch.running || age < 15 * 60)
 				return;
-			if (age >= 3600)
+			if (age >= 3600) {
 				fetch.located = false;
+				root.networkSince = Date.now() / 1000;
+			}
 			fetch.running = true;
 		}
 	}

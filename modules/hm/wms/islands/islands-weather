@@ -4,7 +4,8 @@
 # which allows 1,000 lookups a day per address without a key; it places
 # business and office addresses where others guess) and, where the config asks
 # (followTimeZone), sets the system to that place's time zone; otherwise the
-# place found last time is used.
+# place found last time is used. The place keeps the public IP address it was
+# found by, and when, for the Wi-Fi details.
 config=${XDG_CONFIG_HOME:-$HOME/.config}/islands/config.json
 unit=$(jq -r '.temperatureUnit // "fahrenheit"' "$config" 2>/dev/null || echo fahrenheit)
 follow=$(jq -r '.followTimeZone // false' "$config" 2>/dev/null || echo false)
@@ -17,7 +18,7 @@ if [[ ${1:-} == --locate || ! -s $place ]]; then
   # place found last time, as a failed lookup does
   if curl -fsS --max-time 10 https://ipinfo.io/json |
     jq -e 'select(.loc | type == "string" and test("^-?[0-9.]+,-?[0-9.]+$"))
-      | {city, loc, zone: .timezone}' >"$place.new"; then
+      | {city, loc, zone: .timezone, ip, found: now}' >"$place.new"; then
     mv "$place.new" "$place"
     # The zone only as the place is found, so one set by hand since (a VPN
     # having put the machine somewhere it isn't) stays until the next
