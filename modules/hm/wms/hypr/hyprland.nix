@@ -433,10 +433,14 @@ in
     };
 
     # Chrome opens several portal sessions for one screen share and hands each
-    # the restore token, so with it allowed the share picker asks only once
+    # the restore token, so with it allowed the share picker asks only once.
+    # Chrome wants the cursor as metadata, which the portal doesn't offer, so
+    # it asks for no cursor mode and gets the spec's default (hidden); 2
+    # draws the cursor into the stream instead.
     xdg.configFile."hypr/xdph.conf".text = ''
       screencopy {
         allow_token_by_default = true
+        cursor_mode = 2
       }
     '';
   };
