@@ -6,8 +6,8 @@ import Quickshell.Services.UPower
 // The battery: its level and what it's doing, its charge over the last six
 // hours (UPower's own history), the power profile, the machine's load, the
 // apps using the most CPU (now, on battery, or today), and the battery's
-// health. The history, the apps, the chip's power and the fan are read
-// only while the page shows.
+// health. The history, the apps, the chip's power and the fan (those two
+// in Metrics) are read only while the page shows.
 Column {
 	id: root
 
@@ -37,9 +37,6 @@ Column {
 	property var usage: null
 	readonly property var period: view === "now" || usage === null ? null : usage[view]
 	readonly property var shownApps: view === "now" ? apps : period?.apps ?? []
-	// -1 until read, or with no sensor (Host)
-	property real power: -1 // W
-	property int fan: -1 // rpm
 
 	// "chrome", or ".claude-unwrapp" (a Nix wrapper's name, cut to 15
 	// characters) as "claude", by its desktop entry where it has one; some
@@ -298,13 +295,6 @@ Column {
 		}
 	}
 
-	// A sensor's number over `scale`, or -1 if it can't be read
-	function readSensor(view: FileView, scale: real): real {
-		view.reload();
-		const text = view.text().trim();
-		return text === "" || isNaN(Number(text)) ? -1 : Number(text) / scale;
-	}
-
 	// "1.6%", "12%"
 	function percent(share: real): string {
 		return (share >= 10 ? Math.round(share) : share.toFixed(1)) + "%";
@@ -414,7 +404,7 @@ Column {
 		Row {
 			id: stats
 
-			readonly property int count: 1 + (root.power >= 0) + (Metrics.temperature > 0) + (root.fan >= 0)
+			readonly property int count: 1 + (Metrics.power >= 0) + (Metrics.temperature > 0) + (Metrics.fan >= 0)
 
 			width: parent.width
 
@@ -426,9 +416,9 @@ Column {
 
 			Stat {
 				width: stats.width / stats.count
-				visible: root.power >= 0
+				visible: Metrics.power >= 0
 				label: "Chip"
-				value: Battery.watts(root.power)
+				value: Battery.watts(Metrics.power)
 			}
 
 			Stat {
@@ -440,9 +430,9 @@ Column {
 
 			Stat {
 				width: stats.width / stats.count
-				visible: root.fan >= 0
+				visible: Metrics.fan >= 0
 				label: "Fan"
-				value: root.fan === 0 ? "Off" : root.fan + " rpm"
+				value: Metrics.fan === 0 ? "Off" : Metrics.fan + " rpm"
 			}
 		}
 
@@ -785,34 +775,5 @@ Column {
 		triggeredOnStart: true
 		running: root.showing && root.view !== "now"
 		onTriggered: usageCall.running = true
-	}
-
-	// Each read waits for its reload (blockAllReads): text() straight after
-	// reload() otherwise gives what the file held before
-	FileView {
-		id: powerFile
-
-		path: Host.powerFile
-		blockAllReads: true
-	}
-
-	FileView {
-		id: fanFile
-
-		path: Host.fanFile
-		blockAllReads: true
-	}
-
-	Timer {
-		interval: 2000
-		repeat: true
-		triggeredOnStart: true
-		running: root.showing && (Host.powerFile !== "" || Host.fanFile !== "")
-		onTriggered: {
-			if (Host.powerFile !== "")
-				root.power = root.readSensor(powerFile, 1e6);
-			if (Host.fanFile !== "")
-				root.fan = Math.round(root.readSensor(fanFile, 1));
-		}
 	}
 }

@@ -4,20 +4,24 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// CPU, memory and temperature. The CPU and memory are read only while Sky
-// or the control centre shows them, and the temperature while the control
-// centre does.
+// CPU, memory, temperature, the chip's power and the fan. The CPU and
+// memory are read only while Sky or the control centre shows them, the
+// temperature while the control centre does, and the power and fan while
+// its battery page does.
 Singleton {
 	id: root
 
 	readonly property bool onSky: Quickshell.screens.some(s => Compositor.workspaceEmpty(s))
 	readonly property bool onControl: Panels.name === "control"
+	readonly property bool onBatteryPage: onControl && Panels.page === "battery"
 
 	property int cpu: 0 // % busy
 	property int memory: 0 // % used
 	property real temperature: 0 // °C
 	property int cores: 1 // the CPUs /proc/stat counts, threads included
-
+	// -1 until read, or with no sensor (Host)
+	property real power: -1 // W
+	property int fan: -1 // rpm
 
 	property var lastCpu: null
 
@@ -45,11 +49,11 @@ Singleton {
 			memory = Math.round(100 * (1 - kib("MemAvailable") / total));
 	}
 
-	function readTemperature() {
-		if (Host.temperatureFile === "")
-			return;
-		thermal.reload();
-		temperature = Number(thermal.text().trim()) / 1000;
+	// A sensor's number over `scale`, or -1 if it can't be read
+	function readSensor(view: FileView, scale: real): real {
+		view.reload();
+		const text = view.text().trim();
+		return text === "" || isNaN(Number(text)) ? -1 : Number(text) / scale;
 	}
 
 	// Each read waits for its reload (blockAllReads): text() straight after
@@ -72,6 +76,20 @@ Singleton {
 		id: thermal
 
 		path: Host.temperatureFile
+		blockAllReads: true
+	}
+
+	FileView {
+		id: powerFile
+
+		path: Host.powerFile
+		blockAllReads: true
+	}
+
+	FileView {
+		id: fanFile
+
+		path: Host.fanFile
 		blockAllReads: true
 	}
 
@@ -99,6 +117,19 @@ Singleton {
 		repeat: true
 		triggeredOnStart: true
 		running: Host.temperatureFile !== "" && root.onControl
-		onTriggered: root.readTemperature()
+		onTriggered: root.temperature = root.readSensor(thermal, 1000)
+	}
+
+	Timer {
+		interval: 2000
+		repeat: true
+		triggeredOnStart: true
+		running: root.onBatteryPage && (Host.powerFile !== "" || Host.fanFile !== "")
+		onTriggered: {
+			if (Host.powerFile !== "")
+				root.power = root.readSensor(powerFile, 1e6);
+			if (Host.fanFile !== "")
+				root.fan = Math.round(root.readSensor(fanFile, 1));
+		}
 	}
 }
