@@ -26,6 +26,8 @@ FocusScope {
 	property bool floats: false
 	// The grown glass's rim; a state can colour it (critical: red)
 	property color rim: Theme.grownRim
+	// The glass at rest; clear for icons that sit straight on the bar
+	property color restFill: Theme.islandFill
 	// The rim at rest (a job that failed: red)
 	property color restRim: Theme.islandRim
 	// A fill of the mode's own over the grown glass (the forecast's

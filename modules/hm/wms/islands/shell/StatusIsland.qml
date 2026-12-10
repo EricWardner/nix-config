@@ -14,6 +14,10 @@ Island {
 		id: status
 
 		screen: root.screen
+		// No glass at rest: the icons sit straight on the bar. Clear fg, not
+		// "transparent" (clear black), so the glass fades in without greying
+		restFill: Theme.alpha(Theme.fg, 0)
+		restRim: Theme.alpha(Theme.fg, 0)
 	}
 
 	ControlMode {
