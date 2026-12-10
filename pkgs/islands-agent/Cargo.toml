@@ -8,6 +8,7 @@ description = "NetworkManager's secret agent, BlueZ's pairing agent and gnome-ke
 [dependencies]
 aes = "0.8"
 async-channel = "2"
+async-io = "2"
 base64 = "0.22"
 cbc = "0.1"
 futures-util = { version = "0.3", default-features = false, features = ["std"] }

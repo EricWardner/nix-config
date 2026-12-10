@@ -470,6 +470,7 @@ version = "0.1.0"
 dependencies = [
  "aes",
  "async-channel",
+ "async-io",
  "base64",
  "cbc",
  "futures-util",

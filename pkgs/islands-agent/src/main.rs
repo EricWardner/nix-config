@@ -398,7 +398,9 @@ async fn register(conn: &Connection, service: &str) {
             Err(e) if attempt == 10 => {
                 eprintln!("can't register with {service}: {e}")
             }
-            Err(_) => std::thread::sleep(Duration::from_secs(1)),
+            Err(_) => {
+                async_io::Timer::after(Duration::from_secs(1)).await;
+            }
         }
     }
 }
