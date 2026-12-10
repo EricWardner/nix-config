@@ -6,6 +6,7 @@ use std::time::Duration;
 use rustix::event::{PollFd, Timespec};
 
 pub mod pa;
+pub mod power;
 pub mod state;
 
 /// Push-to-talk's shared state, as flag files, each with one writer: the

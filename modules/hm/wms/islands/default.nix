@@ -423,5 +423,25 @@ in
       };
       Install.WantedBy = [ "graphical-session.target" ];
     };
+
+    # Power profile follows the power (pkgs/bar-tools/src/bin/power-auto.rs):
+    # Performance plugged in, Balanced on battery, Power saver at 30%, with a
+    # notice. Woken by UPower's D-Bus signals; polkit lets the active session
+    # switch profiles, so it needs no root. A user service, not part of the
+    # bar, so the profile keeps following whatever the bar is doing.
+    systemd.user.services.power-auto = {
+      Unit = {
+        Description = "Pick the power profile as the power changes";
+        After = [ "graphical-session.target" ];
+        PartOf = [ "graphical-session.target" ];
+        StartLimitIntervalSec = 0;
+      };
+      Service = {
+        ExecStart = "${pkgs.bar-tools}/bin/power-auto";
+        Restart = "always";
+        RestartSec = 5;
+      };
+      Install.WantedBy = [ "graphical-session.target" ];
+    };
   };
 }

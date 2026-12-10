@@ -3,8 +3,9 @@ name = "bar-tools"
 version = "0.1.0"
 edition = "2024"
 publish = false
-description = "Push-to-talk daemon and the islands bar's event-driven status watchers"
+description = "Push-to-talk daemon, the power profile switcher and the islands bar's event-driven status watchers"
 
 [dependencies]
 pulseaudio = "0.3.2"
 rustix = { version = "1", features = ["event", "fs"] }
+zbus = "5.19"
