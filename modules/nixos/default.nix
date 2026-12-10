@@ -79,7 +79,9 @@ in
         enable = true;
         # No boot counting: a resume from hibernate goes through systemd-boot
         # and uses up a try of the newest generation, and the next switch
-        # then fails on systemd-bless-boot.
+        # then fails on systemd-bless-boot. Off by default, but set here so a
+        # changed default can't bring it back.
+        bootCounting.enable = false;
         # No editing the kernel command line from the boot menu.
         editor = false;
       };
