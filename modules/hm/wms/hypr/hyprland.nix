@@ -67,6 +67,16 @@ let
     mediaPlayPause = "${playerctl} play-pause";
     mediaPrevious = "${playerctl} previous";
   };
+  # nm-online returns before the kernel adds the IPv6 privacy (temporary)
+  # address, about 2s later. That address change fails Slack's first page
+  # load (ERR_NETWORK_CHANGED) and Slack never retries, so it waits for the
+  # address, or 5s on a network without one.
+  waitForTemporaryAddress = pkgs.writeShellScript "wait-for-temporary-address" ''
+    for _ in {1..25}; do
+      [ -n "$(${pkgs.iproute2}/bin/ip -6 addr show scope global temporary)" ] && exit 0
+      ${pkgs.coreutils}/bin/sleep 0.2
+    done
+  '';
   launchOnWorkspace =
     command: workspace:
     "${pkgs.hyprland}/bin/hyprctl dispatch "
@@ -173,11 +183,8 @@ in
           # they start after 30s anyway).
           "${pkgs.networkmanager}/bin/nm-online -q -t 30 || true"
           (launchOnWorkspace commands.gather "special:chat silent")
-          # nm-online returns before the kernel adds the IPv6 privacy
-          # (temporary) address, about 2s later. That address change fails
-          # Slack's first page load (ERR_NETWORK_CHANGED) and Slack never
-          # retries, so it waits a little longer. Gather reloads on its own.
-          "sleep 3"
+          # Gather reloads on its own after the address change; Slack doesn't
+          "${waitForTemporaryAddress}"
           (launchOnWorkspace slack "special:chat silent")
         ];
       };
