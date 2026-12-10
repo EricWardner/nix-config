@@ -5,8 +5,8 @@ import Quickshell
 // the date and UTC, a calendar with a dot on each day with an event and the
 // picked day's events, beside what's playing and the notification history
 // with Keep Awake, Do Not Disturb and "Clear all". A click on the clock opens it (or
-// `qs ipc -c islands call panel toggle centre`); Esc or a click outside
-// closes it, as a popup does.
+// `qs ipc -c islands call panel toggle centre`); Esc, a click outside or
+// one on its top closes it.
 IslandMode {
 	id: root
 
@@ -29,6 +29,14 @@ IslandMode {
 		id: clock
 
 		precision: SystemClock.Minutes
+	}
+
+	// The strip along the top, above the content (its margin): a click there
+	// puts it back, as one on the weather's panel does
+	MouseArea {
+		width: parent.width
+		height: 18
+		onClicked: Panels.close()
 	}
 
 	// Built while it shows (and as it fades): on every bar it would
