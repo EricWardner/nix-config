@@ -28,9 +28,9 @@ moving the shell somewhere else.
 The rest is glue, next to this file: Bash for the weather, captures, CPU
 usage, the share picker and the Claude Code hooks; Python for the calendar;
 a zsh hook that reports terminal jobs. `default.nix` packages all of it and
-starts the shell as `islands.service`; `claude-jobs.nix` installs the Claude
-Code hooks, and leaving out its import keeps Claude Code's settings as they
-are.
+starts the shell as `islands.service`; `claude-jobs.nix` declares the Claude
+Code hooks, which Home Manager's `programs.claude-code` merges into Claude
+Code's settings.
 
 ## How it fits together
 

@@ -69,7 +69,6 @@ in
     inkscape
     discord
     unzip
-    claude-code
     claude-desktop # the wrapped one above: the let wins over `with pkgs`
     openssl
     libnotify
