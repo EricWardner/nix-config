@@ -19,6 +19,18 @@ let
     text = builtins.readFile ./chrome-here;
   };
 
+  gmailOpen = pkgs.writeShellApplication {
+    name = "gmail-open";
+    runtimeInputs = [ pkgs.jq ];
+    text = ''
+      url=https://mail.google.com/
+      if [ $# -gt 0 ]; then
+        url="https://mail.google.com/mail/?extsrc=mailto&url=$(jq -rn --arg u "$1" '$u|@uri')"
+      fi
+      exec ${chromeHere}/bin/chrome-here "$url"
+    '';
+  };
+
   profileIcons = "${config.xdg.dataHome}/icons/chrome-profiles";
 in
 {
@@ -74,6 +86,7 @@ in
       # Chrome claims PDFs itself, through google-chrome.desktop, which
       # skips chrome-here and opens them on some other workspace
       "application/pdf" = [ "chrome-here.desktop" ];
+      "x-scheme-handler/mailto" = [ "gmail.desktop" ];
     };
 
     xdg.desktopEntries = {
@@ -93,6 +106,15 @@ in
           "text/html"
           "application/pdf"
         ];
+      };
+      # mailto: links compose in Gmail. Launched bare (as tether's "Open in"
+      # notification button does), it opens the inbox.
+      gmail = {
+        name = "Gmail";
+        noDisplay = true;
+        icon = "mail-client";
+        exec = "${gmailOpen}/bin/gmail-open %u";
+        mimeType = [ "x-scheme-handler/mailto" ];
       };
     }
     # A launcher entry per profile. Chrome opens a new window in that
