@@ -67,6 +67,11 @@ Singleton {
 	// Wi-Fi signal, weakest to strongest
 	readonly property var wifiStrength: [0xF091F, 0xF0922, 0xF0925, 0xF0928].map(c => String.fromCodePoint(c))
 
+	// Gather's window: Chrome names an --app window's class for the URL it
+	// opened (commands.gather in the Hyprland module, the company's address
+	// for Gather) and the profile it opened in, which can change
+	readonly property var gather: /^chrome-work\.tiberius\.com__/
+
 	// A window's icon on its workspace, by class (the first match wins): a
 	// Nerd Font code point, or the name of an SVG in logos/. Nothing for
 	// classes not listed
@@ -74,12 +79,12 @@ Singleton {
 		[/google-chrome/, 0xF268],
 		[/firefox/, 0xE745],
 		[/kitty|com\.mitchellh\.ghostty/, 0xF018D],
-		[/code/, 0xF0A1E],
+		[/^code$/i, 0xF0A1E],
 		[/slack/, 0xF04B1],
 		[/spotify/, 0xF04C7],
 		// By class only: a title rule also caught any window with the word
 		// Gather in its title (a terminal, a doc)
-		[/gather|work\.tiberius\.com/, "gather"],
+		[gather, "gather"],
 		[/^signal$/, "signal"],
 		[/^com\.anthropic\.Claude$/, "claude"],
 	]

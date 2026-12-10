@@ -21,8 +21,7 @@ BarText {
 			return "Desktop";
 		// Looked up again once the desktop entries are read
 		DesktopEntries.applications.values;
-		// Chrome ends an --app class with its profile, which can change
-		if (appId.startsWith("chrome-work.tiberius.com__"))
+		if (Glyphs.gather.test(appId))
 			return "Gather";
 		return ({
 				"com.mitchellh.ghostty.btop": "btop",
