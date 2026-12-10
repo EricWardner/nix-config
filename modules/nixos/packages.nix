@@ -6,7 +6,7 @@
     vim
     e2fsprogs
     tcpdump
-    (ltrace.overrideAttrs { doCheck = false; })
+    ltrace
     strace
     pciutils
     usbutils

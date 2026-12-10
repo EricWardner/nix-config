@@ -7,10 +7,7 @@
   ];
   networking.hostName = "framework";
   modules = {
-    peripherals = {
-      enable = true;
-      scarlettRite.enable = true;
-    };
+    peripherals.enable = true;
   };
   # power-auto (the islands HM module) switches its profiles as the power
   # changes; nixos-hardware turns it on too, but this doesn't rely on that

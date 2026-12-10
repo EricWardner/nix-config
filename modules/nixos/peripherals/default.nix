@@ -24,7 +24,6 @@ in
     modules.peripherals.enable = mkEnableOption "Enable peripheral configuration" // {
       default = true;
     };
-    modules.peripherals.scarlettRite.enable = mkEnableOption "Enable Scarlett Rite";
     modules.peripherals.webcam.enable = mkEnableOption "Enable webcam toggle" // {
       default = true;
     };
@@ -42,11 +41,6 @@ in
       '';
 
     }
-    (mkIf cfg.scarlettRite.enable {
-      boot.extraModprobeConfig = ''
-        options snd_usb_audio vid=0x1235 pid=0x8212 device_setup=1
-      '';
-    })
     (mkIf cfg.webcam.enable {
       environment.systemPackages = [ webcamToggle ];
 
