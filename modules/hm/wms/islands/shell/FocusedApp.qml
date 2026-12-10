@@ -36,13 +36,4 @@ BarText {
 
 	text: name.length > 20 ? name.slice(0, 19) + "…" : name
 	opacity: monitor?.focused ? 1 : 0.5
-
-	// The focus history comes with the windows' details, fetched on request
-	Connections {
-		target: Hyprland
-
-		function onActiveToplevelChanged() {
-			Hyprland.refreshToplevels();
-		}
-	}
 }
