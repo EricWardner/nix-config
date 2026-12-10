@@ -8,8 +8,9 @@ use rustix::event::{PollFd, Timespec};
 pub mod pa;
 pub mod state;
 
-/// Push-to-talk's shared state, as flag files in `$XDG_RUNTIME_DIR/ptt`,
-/// each with one writer. The directory holds nothing else, so an inotify
+/// Push-to-talk's shared state, as flag files, each with one writer: the
+/// setting in `$XDG_STATE_HOME/ptt`, what pttd has done in
+/// `$XDG_RUNTIME_DIR/ptt`. Each directory holds nothing else, so an inotify
 /// watch on it fires only for these.
 pub mod ptt {
     use std::io;
@@ -18,26 +19,40 @@ pub mod ptt {
 
     use crate::inotify::{self, WatchFlags};
 
-    /// Asked for: micctl toggles it, pttd follows it.
+    /// Asked for: micctl toggles it, pttd follows it. It's kept with the
+    /// user's state, so push-to-talk armed stays armed across a reboot.
     pub const ARMED: &str = "armed";
     /// Done: pttd sets one of these once the server has confirmed its mutes
     /// (all muted, or all open while the key is held), and clears both on
     /// disarming and whenever it isn't in control. The bar shows only these.
+    /// They're kept in the runtime directory, so none outlives the session.
     pub const MUTED: &str = "muted";
     pub const TALKING: &str = "talking";
 
-    fn dir() -> io::Result<PathBuf> {
-        std::env::var_os("XDG_RUNTIME_DIR")
-            .map(|d| PathBuf::from(d).join("ptt"))
-            .ok_or_else(|| io::Error::other("XDG_RUNTIME_DIR unset"))
+    fn dir(flag: &str) -> io::Result<PathBuf> {
+        let base = if flag == ARMED {
+            // $XDG_STATE_HOME if set to an absolute path, as the spec says;
+            // otherwise ~/.local/state
+            match std::env::var_os("XDG_STATE_HOME").map(PathBuf::from) {
+                Some(d) if d.is_absolute() => d,
+                _ => std::env::var_os("HOME")
+                    .map(|h| PathBuf::from(h).join(".local/state"))
+                    .ok_or_else(|| io::Error::other("HOME unset"))?,
+            }
+        } else {
+            std::env::var_os("XDG_RUNTIME_DIR")
+                .map(PathBuf::from)
+                .ok_or_else(|| io::Error::other("XDG_RUNTIME_DIR unset"))?
+        };
+        Ok(base.join("ptt"))
     }
 
     pub fn is_set(flag: &str) -> bool {
-        dir().is_ok_and(|d| d.join(flag).exists())
+        dir(flag).is_ok_and(|d| d.join(flag).exists())
     }
 
     pub fn set(flag: &str, on: bool) -> io::Result<()> {
-        let dir = dir()?;
+        let dir = dir(flag)?;
         if on {
             std::fs::create_dir_all(&dir)?;
             std::fs::File::create(dir.join(flag)).map(drop)
@@ -49,14 +64,22 @@ pub mod ptt {
         }
     }
 
-    /// A non-blocking inotify fd that turns readable whenever a flag is set
-    /// or cleared.
-    pub fn watch() -> io::Result<OwnedFd> {
-        let dir = dir()?;
-        std::fs::create_dir_all(&dir)?;
-        let flags =
+    /// A non-blocking inotify fd that turns readable whenever one of `flags`
+    /// is set or cleared (or another flag in the same directory).
+    pub fn watch(flags: &[&str]) -> io::Result<OwnedFd> {
+        let events =
             WatchFlags::CREATE | WatchFlags::DELETE | WatchFlags::MOVED_TO | WatchFlags::MOVED_FROM;
-        Ok(inotify::watch(&dir, flags)?)
+        let fd = inotify::init()?;
+        let mut dirs: Vec<PathBuf> = Vec::new();
+        for flag in flags {
+            let dir = dir(flag)?;
+            if !dirs.contains(&dir) {
+                std::fs::create_dir_all(&dir)?;
+                inotify::add(&fd, &dir, events)?;
+                dirs.push(dir);
+            }
+        }
+        Ok(fd)
     }
 }
 
@@ -67,11 +90,16 @@ pub mod inotify {
     use std::path::Path;
 
     pub use rustix::fs::inotify::WatchFlags;
-    use rustix::fs::inotify::{CreateFlags, add_watch, init};
+    use rustix::fs::inotify::{CreateFlags, add_watch};
+
+    /// A non-blocking inotify fd watching nothing yet ([`add`] some).
+    pub fn init() -> rustix::io::Result<OwnedFd> {
+        rustix::fs::inotify::init(CreateFlags::NONBLOCK | CreateFlags::CLOEXEC)
+    }
 
     /// A non-blocking inotify fd watching the directory `dir`.
     pub fn watch(dir: &Path, flags: WatchFlags) -> rustix::io::Result<OwnedFd> {
-        let fd = init(CreateFlags::NONBLOCK | CreateFlags::CLOEXEC)?;
+        let fd = init()?;
         add(&fd, dir, flags)?;
         Ok(fd)
     }

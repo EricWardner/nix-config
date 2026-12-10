@@ -155,7 +155,7 @@ fn main() {
 }
 
 fn setup(keyboard_path: PathBuf) -> std::io::Result<Ptt> {
-    let notify = ptt::watch()?;
+    let notify = ptt::watch(&[ptt::ARMED])?;
     let keyboard_dir = keyboard_path.parent().unwrap_or(Path::new("/"));
     inotify::add(
         &notify,

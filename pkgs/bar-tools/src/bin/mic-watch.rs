@@ -26,7 +26,7 @@ const RECONNECT: Duration = Duration::from_secs(2);
 
 fn main() {
     let mut out = Emitter::default();
-    let flags = ptt::watch()
+    let flags = ptt::watch(&[ptt::MUTED, ptt::TALKING])
         .inspect_err(|e| bar_tools::warn!("mic-watch: can't watch push-to-talk: {e}"))
         .ok();
     loop {
