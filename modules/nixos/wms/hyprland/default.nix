@@ -20,11 +20,11 @@ in
     programs.hyprland = {
       enable = true;
       xwayland.enable = true;
-      # Not for UWSM itself (the greeter starts Hyprland as before): the
-      # module rebuilds the package with withUWSM = this option, and the
-      # package defaults it on, so off meant a Hyprland (and portal) the
-      # binary cache never has, compiled on each update.
-      withUWSM = true;
+      # The greeter runs start-hyprland itself, with Home Manager's
+      # hyprland-session.target for systemd, as Hyprland's wiki now
+      # recommends over UWSM. Off only drops UWSM and its session entry:
+      # the package (cached) is the same either way.
+      withUWSM = false;
       # A failed frame copy (routine while a shared window is resized) freezes
       # the share for good in 1.5.0; drop once upstream fixes
       # hyprwm/xdg-desktop-portal-hyprland#445.
