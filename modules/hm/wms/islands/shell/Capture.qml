@@ -116,6 +116,7 @@ Singleton {
 			// For the frame round the area (ShareFrame)
 			Sharing.pickedOutput = region ? screen.name : "";
 			Sharing.pickedRegion = Qt.rect(area[0], area[1], area[2], area[3]);
+			Sharing.pickedWindow = target !== "workspace" && target !== "screen" && window ? window.address.replace(/^0x/, "") : "";
 			// The workspace showing on the screen clicked, not a special one
 			// open over it
 			if (target === "workspace")

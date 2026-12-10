@@ -33,7 +33,10 @@ Singleton {
 	// wasn't the last choice): Hyprland only says which screen a region is on
 	property string pickedOutput: ""
 	property rect pickedRegion
-	// The shared window, found by its title as the share starts
+	// The window chosen in the picker (its address, as HyprlandToplevel
+	// has it), kept till the share ends; "" if a window wasn't the choice
+	property string pickedWindow: ""
+	// The shared window, found as the share starts
 	property HyprlandToplevel window: null
 	// Hyprland's window rounding and border, for the frame round a shared
 	// window to follow
@@ -59,12 +62,14 @@ Singleton {
 		window = kind === "window" ? sharedWindow(title) : null;
 	}
 
-	// The window with that title, or failing that the one whose title differs
-	// only in leading symbols: a terminal running Claude Code animates one
+	// The window picked, as Hyprland names the shared window only by its
+	// title. A share the picker didn't run (a restored one) goes by that:
+	// the window with the title, or failing that the one whose title differs
+	// only in leading symbols, as a terminal running Claude Code animates one.
 	function sharedWindow(shared: string): HyprlandToplevel {
 		const windows = Hyprland.toplevels.values;
 		const words = t => t.replace(/^\W+/, "").trim();
-		return windows.find(t => t.title === shared) ?? windows.find(t => words(t.title) === words(shared)) ?? null;
+		return windows.find(t => pickedWindow !== "" && t.address === pickedWindow) ?? windows.find(t => t.title === shared) ?? windows.find(t => words(t.title) === words(shared)) ?? null;
 	}
 
 	// As Chrome's own Stop button would: it takes its "<host> is sharing your
@@ -110,6 +115,7 @@ Singleton {
 		title = "";
 		workspace = "";
 		window = null;
+		pickedWindow = "";
 		if (Panels.name === "held")
 			Panels.close();
 	}
