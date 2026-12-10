@@ -127,13 +127,8 @@ in
         powerOnBoot = true;
         settings = {
           General = {
-            Enable = "Source,Sink,Media,Socket";
             Experimental = true;
-            ControllerMode = "Dual";
             FastConnectable = true;
-          };
-          Policy = {
-            AutoEnable = "true";
           };
           LE = {
             EnableAdvMonInterleaveScan = "true";
