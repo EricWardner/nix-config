@@ -204,7 +204,7 @@ PanelWindow {
 	// in on its edge once it's clear of them (the weather 10px clear, as at
 	// rest it can be 12 to the pixel)
 	readonly property bool weatherFits: centre.resting && Layout.pack(centre.x - 8 - leftEnd - 10, [weather.restWidth], 0)[0]
-	readonly property var afterFits: centre.resting ? Layout.pack(rightEnd - (centre.x + centre.width + 8), [(KeepAwake.on || Inbox.dnd) ? dnd.width : null, meeting.soon ? meeting.width : null, Jobs.shown.length > 0 ? job.minWidth : null], after.spacing) : [false, false, false]
+	readonly property var afterFits: centre.resting ? Layout.pack(rightEnd - (centre.x + centre.width + 8), [(KeepAwake.on || Inbox.dnd) ? dnd.width : null, meeting.soon ? meeting.minWidth : null, Jobs.shown.length > 0 ? job.minWidth : null], after.spacing) : [false, false, false]
 
 	// Beside the clock: the weather before it
 	WeatherIsland {
@@ -238,6 +238,8 @@ PanelWindow {
 
 			screen: bar.modelData
 			visible: bar.afterFits[1]
+			// Up to the tray, less the narrowest job when one fits after it
+			room: bar.rightEnd - (after.x + x) - (bar.afterFits[2] ? after.spacing + job.minWidth : 0)
 		}
 
 		JobIsland {

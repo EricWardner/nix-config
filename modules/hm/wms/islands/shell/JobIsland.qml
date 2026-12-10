@@ -16,7 +16,7 @@ Island {
 	readonly property bool running: job?.state === "run"
 	readonly property bool passed: job?.state === "end" && job.code === 0
 	// The most it may be wide: the bar's room before the tray. Past it the
-	// name is cut short; the time and the "+1" stay.
+	// name is cut short, then goes; the time and the "+1" stay.
 	property real room: Infinity
 	// There are other jobs (the "+1")
 	readonly property bool others: Jobs.shown.length > 1
@@ -62,6 +62,8 @@ Island {
 
 			BarText {
 				anchors.verticalCenter: parent.verticalCenter
+				// Gone once it would show only a few letters
+				visible: root.room - root.minWidth >= Math.min(48, implicitWidth)
 				width: Math.max(0, Math.min(implicitWidth, root.room - root.minWidth))
 				// A Claude prompt is just done
 				text: !root.job ? "" : root.running ? root.job.name : root.job.name + (!root.job.shell ? " done" : root.passed ? " passed" : " failed")
