@@ -61,18 +61,6 @@ nixos-enter --root "$root" -c "chown -R $user:users /home/$user && chmod 700 /ho
 echo "Setting the password for $user"
 nixos-enter --root "$root" -c "passwd $user"
 
-# Hibernation resumes from the swapfile's offset on the disk, which the
-# host's configuration.nix carries as a kernel parameter.
-swapfile=$root/.swapvol/swapfile
-if [ -f "$swapfile" ]; then
-  offset=$(btrfs inspect-internal map-swapfile -r "$swapfile")
-  if ! grep -q "resume_offset=$offset\"" "$cfg/hosts/$hostname/configuration.nix"; then
-    echo
-    echo "Hibernation: this swapfile's offset is $offset. Set resume_offset=$offset"
-    echo "in hosts/$hostname/configuration.nix and rebuild, or it won't resume."
-  fi
-fi
-
 umount -R "$root"
 echo
 echo "Installed. Take out the installer and reboot."

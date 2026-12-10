@@ -12,10 +12,6 @@
       scarlettRite.enable = true;
     };
   };
-  boot.resumeDevice = "/dev/mapper/crypted";
-  # Get offset with: sudo btrfs inspect-internal map-swapfile -r /.swapvol/swapfile
-  boot.kernelParams = [ "resume_offset=533760" ];
-
   # power-auto (the islands HM module) switches its profiles as the power
   # changes; nixos-hardware turns it on too, but this doesn't rely on that
   services.power-profiles-daemon.enable = true;
