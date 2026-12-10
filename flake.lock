@@ -758,11 +758,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796869038,
-        "narHash": "sha256-2cqVsVvMhcW5quR6ukMUQtFsJIyowvQL14Hjm9uBW9E=",
+        "lastModified": 1796878736,
+        "narHash": "sha256-y6K7ItlPvhgYJpKY1ed4+2vE22okNL7nlKsceNWpNqw=",
         "owner": "zackb",
         "repo": "tether",
-        "rev": "8344e8202aea0ddadd3bc8ce1f5152f98967db7b",
+        "rev": "303c37a4cd5077466c57942fe9e6922e5a895faf",
         "type": "github"
       },
       "original": {
