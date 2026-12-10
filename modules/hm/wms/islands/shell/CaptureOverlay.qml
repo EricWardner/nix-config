@@ -327,6 +327,7 @@ PanelWindow {
 		CaptureToolbar {
 			anchors.fill: parent
 			open: Capture.choosing && root.focused
+			faded: root.dragging
 			backdrop: frozenView
 			onTakeScreen: root.take(root.whole(), null)
 		}

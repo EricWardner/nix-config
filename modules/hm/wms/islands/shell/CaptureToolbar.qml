@@ -10,8 +10,18 @@ Item {
 	// The frozen screen, filling this item, for the island to frost
 	property Item backdrop
 	property bool open: false
+	// While an area is being dragged out, so what's under the island shows
+	property bool faded: false
 
 	signal takeScreen
+
+	opacity: faded ? 0.15 : 1
+
+	Behavior on opacity {
+		NumberAnimation {
+			duration: 120
+		}
+	}
 
 	// A colour is a pixel, and text is read from an area: neither has a
 	// choice of area or screen
