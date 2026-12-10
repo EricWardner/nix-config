@@ -16,13 +16,23 @@ in
   options.modules.tether.enable = lib.mkEnableOption "Tether's daemon and tray icon as user services";
 
   config = lib.mkIf cfg.enable {
-    # tetherd from Tether's own unit, wanted by default.target as upstream
-    # installs it: that link is how clients know systemd runs the daemon and
-    # leave starting their own to it. It waits for a compositor itself, for
-    # the clipboard. The unit names the build, so a new one restarts it.
+    # tetherd from Tether's own unit, but with the graphical session rather
+    # than default.target as upstream installs it. Started at boot, before
+    # Hyprland, it never has the session's environment, nor does what it
+    # launches: notification buttons and shared links open Chrome with no
+    # Hyprland to put it on, and apps with no display. The session's
+    # variables are imported before its target starts, so it gets them here.
+    # Any .wants link makes the unit enabled, which is how clients know
+    # systemd runs the daemon and leave starting their own to it. The unit
+    # names the build, so a new one restarts it.
     xdg.configFile = {
       "systemd/user/tetherd.service".source = unit;
-      "systemd/user/default.target.wants/tetherd.service".source = unit;
+      "systemd/user/graphical-session.target.wants/tetherd.service".source = unit;
+      "systemd/user/tetherd.service.d/session.conf".text = ''
+        [Unit]
+        After=graphical-session.target
+        PartOf=graphical-session.target
+      '';
     };
 
     # The tray icon, with the graphical session
