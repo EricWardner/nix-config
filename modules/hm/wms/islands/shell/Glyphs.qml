@@ -48,6 +48,8 @@ Singleton {
 	readonly property string nix: String.fromCodePoint(0xF313)
 	readonly property string wifi: String.fromCodePoint(0x100647)
 	readonly property string wifiSlash: String.fromCodePoint(0x100648)
+	readonly property string calendar: String.fromCodePoint(0x100249)
+	readonly property string calendarClock: String.fromCodePoint(0x1009DE)
 
 	// Material Design icons (Nerd Font), where SF Symbols has none (no
 	// Bluetooth: it's a trademark) or none whose code point is known yet
@@ -56,7 +58,6 @@ Singleton {
 	readonly property string bluetoothOff: String.fromCodePoint(0xF00B2)
 	readonly property string ethernet: String.fromCodePoint(0xF0200)
 	readonly property string lock: String.fromCodePoint(0xF033E)
-	readonly property string calendar: String.fromCodePoint(0xF00ED)
 	readonly property string power: String.fromCodePoint(0xF0425)
 	readonly property string sleep: String.fromCodePoint(0xF0904)
 	readonly property string restart: String.fromCodePoint(0xF0709)

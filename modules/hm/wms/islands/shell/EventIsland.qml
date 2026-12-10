@@ -25,7 +25,7 @@ Island {
 
 			BarText {
 				anchors.verticalCenter: parent.verticalCenter
-				text: Glyphs.calendar
+				text: root.event?.start > Events.now ? Glyphs.calendarClock : Glyphs.calendar
 				font.pixelSize: 14
 			}
 
