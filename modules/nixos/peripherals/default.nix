@@ -14,7 +14,10 @@ let
     # It runs as root through the NOPASSWD rule below, and sudo keeps the
     # caller's PATH (NixOS sets no secure_path): only these tools, never
     # whatever `readlink` or `cat` the caller put first.
-    runtimeInputs = [ pkgs.coreutils ];
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.util-linux
+    ];
     inheritPath = false;
     text = builtins.readFile ./webcam-toggle;
   };

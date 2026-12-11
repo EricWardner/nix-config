@@ -10,6 +10,16 @@ ACTION="${1:-toggle}"
 STATE_DIR="/run/webcam-toggle"
 STATE_FILE="$STATE_DIR/usb-paths"
 
+# One run at a time. Authorizing the Brio takes over a second; a click inside
+# that would switch the cameras back off and then lose its record of them to
+# the first run's `rm`, leaving nothing to switch on.
+mkdir -p "$STATE_DIR"
+exec 9> "$STATE_DIR/lock"
+if ! flock -n 9; then
+  echo "Cameras already switching"
+  exit 0
+fi
+
 find_webcam_usb_dirs() {
   declare -A seen
   for vdir in /sys/class/video4linux/video*; do
@@ -60,7 +70,6 @@ case "$ACTION" in
     echo "Cameras authorized"
     ;;
   off)
-    mkdir -p "$STATE_DIR"
     echo "$paths" > "$STATE_FILE"
     for p in $paths; do echo 0 > "$p/authorized"; done
     echo "Cameras deauthorized"
@@ -74,7 +83,6 @@ case "$ACTION" in
       fi
     done
     if [[ "$any_on" == "1" ]]; then
-      mkdir -p "$STATE_DIR"
       echo "$paths" > "$STATE_FILE"
       for p in $paths; do echo 0 > "$p/authorized"; done
       echo "Cameras deauthorized"
