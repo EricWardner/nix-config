@@ -1,103 +1,66 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# State lives in a root-owned dir: this script runs as root via a NOPASSWD
-# sudo rule, so it must never trust user-writable input (a planted /tmp state
-# file would turn the `echo > $p/authorized` writes into arbitrary root file
-# writes).
+# A camera is switched off by deauthorizing its USB video interfaces: the
+# kernel unbinds the driver and refuses to bind or claim them again, and
+# they stay in sysfs to be found and switched back on. (Deauthorizing the
+# whole device would hide them, and take a webcam's microphone with it.)
 ACTION="${1:-toggle}"
-# Also read by webcam-watch (pkgs/bar-tools) to show toggled-off cameras.
-STATE_DIR="/run/webcam-toggle"
-STATE_FILE="$STATE_DIR/usb-paths"
 
-# One run at a time. Authorizing the Brio takes over a second; a click inside
-# that would switch the cameras back off and then lose its record of them to
-# the first run's `rm`, leaving nothing to switch on.
-mkdir -p "$STATE_DIR"
-exec 9> "$STATE_DIR/lock"
+# One run at a time: the bar's icon only changes once a switch has finished,
+# and a click made meanwhile would undo it.
+exec 9> /run/webcam-toggle.lock
 if ! flock -n 9; then
   echo "Cameras already switching"
   exit 0
 fi
 
-find_webcam_usb_dirs() {
-  declare -A seen
-  for vdir in /sys/class/video4linux/video*; do
-    [ -d "$vdir" ] || continue
-    real="$(readlink -f "$vdir/device")"
-    dir="$real"
-    while [ "$dir" != "/" ]; do
-      if [ -f "$dir/authorized" ] && [ -f "$dir/idVendor" ]; then
-        if [[ -z "${seen[$dir]+x}" ]]; then
-          seen[$dir]=1
-          echo "$dir"
-        fi
-        break
-      fi
-      dir="$(dirname "$dir")"
-    done
-  done
-}
+shopt -s nullglob
+interfaces=()
+for i in /sys/bus/usb/devices/*:*; do
+  if [[ "$(cat "$i/bInterfaceClass")" == 0e ]]; then
+    interfaces+=("$i")
+  fi
+done
 
-# Belt-and-braces for anything read back from state: only accept entries that
-# resolve to a real USB device dir under /sys/devices.
-validate_saved_paths() {
-  local p real
-  while IFS= read -r p; do
-    real="$(readlink -f "$p")" || continue
-    [[ "$real" == /sys/devices/* ]] || continue
-    [[ -f "$real/authorized" && -f "$real/idVendor" ]] || continue
-    echo "$real"
-  done
-}
-
-# Get paths from live detection, falling back to saved state (needed for `on`:
-# a deauthorized camera no longer appears under /sys/class/video4linux)
-paths=$(find_webcam_usb_dirs)
-if [[ -z "$paths" && -f "$STATE_FILE" ]]; then
-  paths=$(validate_saved_paths < "$STATE_FILE")
-fi
-
-if [[ -z "$paths" ]]; then
+if ((${#interfaces[@]} == 0)); then
   echo "No cameras found"
   exit 0
 fi
 
+authorize() {
+  for i in "${interfaces[@]}"; do echo "$1" > "$i/authorized"; done
+}
+
+on() {
+  authorize 1
+  # Authorizing binds nothing; the kernel wants the probe asked for, and
+  # only once every interface a driver needs is authorized.
+  for i in "${interfaces[@]}"; do basename "$i" > /sys/bus/usb/drivers_probe; done
+  echo "Cameras authorized"
+}
+
+off() {
+  authorize 0
+  echo "Cameras deauthorized"
+}
+
 case "$ACTION" in
-  on)
-    for p in $paths; do echo 1 > "$p/authorized"; done
-    rm -f "$STATE_FILE"
-    echo "Cameras authorized"
-    ;;
-  off)
-    echo "$paths" > "$STATE_FILE"
-    for p in $paths; do echo 0 > "$p/authorized"; done
-    echo "Cameras deauthorized"
-    ;;
+  on) on ;;
+  off) off ;;
   toggle)
-    any_on=0
-    for p in $paths; do
-      if [[ "$(cat "$p/authorized")" == "1" ]]; then
-        any_on=1
-        break
-      fi
-    done
-    if [[ "$any_on" == "1" ]]; then
-      echo "$paths" > "$STATE_FILE"
-      for p in $paths; do echo 0 > "$p/authorized"; done
-      echo "Cameras deauthorized"
+    if [[ "$(cat "${interfaces[@]/%//authorized}")" == *1* ]]; then
+      off
     else
-      for p in $paths; do echo 1 > "$p/authorized"; done
-      rm -f "$STATE_FILE"
-      echo "Cameras authorized"
+      on
     fi
     ;;
   status)
-    for p in $paths; do
-      name="unknown"
-      [[ -f "$p/product" ]] && name="$(cat "$p/product")"
-      auth="$(cat "$p/authorized")"
-      if [[ "$auth" == "1" ]]; then
+    for i in "${interfaces[@]}"; do
+      # One line a camera: its VideoControl interface
+      [[ "$(cat "$i/bInterfaceSubClass")" == 01 ]] || continue
+      name="$(cat "$i/../product" 2> /dev/null || echo unknown)"
+      if [[ "$(cat "$i/authorized")" == 1 ]]; then
         echo "$name: authorized"
       else
         echo "$name: deauthorized"

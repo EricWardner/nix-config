@@ -1,9 +1,12 @@
 //! webcam-watch: tells the bar whether cameras are present, enabled (see
 //! webcam-toggle) and streaming, whenever that changes.
 //!
-//! "Streaming" comes from sysfs: a UVC camera moves its VideoStreaming
-//! interface (class 0e, subclass 02) off alternate setting 0 only while it
-//! captures. The kernel sends no notification for that, so it is checked
+//! A camera is its USB video interfaces (class 0e), which stay in sysfs
+//! while webcam-toggle has them deauthorized.
+//!
+//! "Streaming" comes from sysfs too: a UVC camera moves its VideoStreaming
+//! interface (subclass 02) off alternate setting 0 only while it captures.
+//! The kernel sends no notification for that, so it is checked
 //! once a second, but only while a camera is enabled. Cameras coming and
 //! going (hotplug, webcam-toggle) are seen at once through inotify on /dev.
 //! Unplugging a toggled-off camera touches only /dev/bus/usb, so while
@@ -23,15 +26,6 @@ use rustix::event::{PollFd, PollFlags};
 const POLL: Duration = Duration::from_secs(1);
 /// How often to look for unplugged cameras while they are toggled off.
 const OFF_POLL: Duration = Duration::from_secs(10);
-/// webcam-toggle (root, via sudo) records the cameras it deauthorized here;
-/// their video4linux entries disappear while they are off.
-const STATE_FILE: &str = "/run/webcam-toggle/usb-paths";
-
-/// A USB camera: its device directory and VideoStreaming interfaces.
-struct Camera {
-    device: PathBuf,
-    streaming: Vec<PathBuf>,
-}
 
 #[derive(Clone, Copy)]
 enum State {
@@ -50,14 +44,14 @@ fn main() {
         })
         .ok();
 
-    let mut cameras = scan();
+    let mut interfaces = scan();
     loop {
         // A camera unplugged just as we rescanned can linger in the list:
-        // the kernel drops its /dev node before its video4linux link.
-        if cameras.iter().any(|c| !c.device.exists()) {
-            cameras = scan();
+        // the kernel drops its /dev node before its interfaces.
+        if interfaces.iter().any(|i| !i.exists()) {
+            interfaces = scan();
         }
-        let state = probe(&cameras);
+        let state = probe(&interfaces);
         render(&mut out, state);
 
         let timeout = match state {
@@ -66,7 +60,7 @@ fn main() {
             State::NoCamera => None,
         };
         if wait(dev_events.as_ref(), timeout) {
-            cameras = scan();
+            interfaces = scan();
         }
     }
 }
@@ -93,79 +87,31 @@ fn wait(dev_events: Option<&OwnedFd>, timeout: Option<Duration>) -> bool {
     }
 }
 
-/// Find the USB cameras behind /sys/class/video4linux. Deauthorized cameras
-/// have no video4linux entries, so fall back to webcam-toggle's record.
-fn scan() -> Vec<Camera> {
-    let mut cameras: Vec<Camera> = Vec::new();
-    let nodes = fs::read_dir("/sys/class/video4linux").into_iter().flatten();
-    // video* only, matching what webcam-toggle switches (not radio*, vbi*, ...)
-    let nodes = nodes
-        .flatten()
-        .filter(|n| n.file_name().to_string_lossy().starts_with("video"));
-    for node in nodes {
-        let Ok(node) = fs::canonicalize(node.path().join("device")) else {
-            continue; // virtual device (e.g. v4l2loopback)
-        };
-        let Some(device) = node
-            .ancestors()
-            .find(|d| d.join("authorized").exists() && d.join("idVendor").exists())
-        else {
-            continue; // not a USB camera
-        };
-        if cameras.iter().all(|c| c.device != device) {
-            cameras.push(Camera {
-                streaming: streaming_interfaces(device),
-                device: device.to_owned(),
-            });
-        }
-    }
-
-    if cameras.is_empty()
-        && let Ok(saved) = fs::read_to_string(STATE_FILE)
-    {
-        cameras = saved
-            .lines()
-            .map(Path::new)
-            .filter(|p| p.join("authorized").exists())
-            .map(|p| Camera {
-                device: p.to_owned(),
-                streaming: Vec::new(),
-            })
-            .collect();
-    }
-    cameras
-}
-
-/// The camera's UVC VideoStreaming interfaces (class 0e, subclass 02).
-fn streaming_interfaces(device: &Path) -> Vec<PathBuf> {
-    let Some(name) = device.file_name() else {
-        return Vec::new();
-    };
-    let prefix = format!("{}:", name.to_string_lossy());
-    let entries = fs::read_dir(device).into_iter().flatten().flatten();
+/// Every USB camera's video interfaces (class 0e).
+fn scan() -> Vec<PathBuf> {
+    let entries = fs::read_dir("/sys/bus/usb/devices").into_iter().flatten();
     entries
-        .filter(|e| e.file_name().to_string_lossy().starts_with(&prefix))
+        .flatten()
         .map(|e| e.path())
-        .filter(|i| {
-            attr(i, "bInterfaceClass").as_deref() == Some("0e")
-                && attr(i, "bInterfaceSubClass").as_deref() == Some("02")
-        })
+        .filter(|i| attr(i, "bInterfaceClass").as_deref() == Some("0e"))
         .collect()
 }
 
-fn probe(cameras: &[Camera]) -> State {
-    if cameras.is_empty() {
+fn probe(interfaces: &[PathBuf]) -> State {
+    if interfaces.is_empty() {
         return State::NoCamera;
     }
-    let mut enabled = cameras
-        .iter()
-        .filter(|c| attr(&c.device, "authorized").as_deref() == Some("1"))
-        .peekable();
-    if enabled.peek().is_none() {
+    // Only VideoControl (subclass 01): the driver binds that one, so it is
+    // already switched when the /dev event that wakes us arrives.
+    let enabled = |i: &PathBuf| {
+        attr(i, "bInterfaceSubClass").as_deref() == Some("01")
+            && attr(i, "authorized").as_deref() == Some("1")
+    };
+    if !interfaces.iter().any(enabled) {
         return State::Off;
     }
-    let streaming = enabled
-        .flat_map(|c| &c.streaming)
+    let streaming = interfaces
+        .iter()
         .any(|i| attr(i, "bAlternateSetting").is_some_and(|alt| alt != "0"));
     if streaming {
         State::InUse
