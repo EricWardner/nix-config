@@ -406,7 +406,7 @@ let
         "call"
         "office"
       ];
-      # What Super+G runs (from the Chrome module)
+      # From the Chrome module, as the startup launch (hypr/hyprland.nix)
       script = ''
         ${afterLauncher} gather
         echo "Opening Gather"

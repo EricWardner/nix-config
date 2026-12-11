@@ -23,7 +23,6 @@ local applications = {
 	{ "SPACE", cmd.launcher },
 	{ "Y", cmd.oath },
 	{ "V", cmd.clipboard },
-	{ "G", cmd.gather },
 	{ "R", cmd.record },
 	{ "A", cmd.controlCentre },
 	{ "N", cmd.notificationCentre },

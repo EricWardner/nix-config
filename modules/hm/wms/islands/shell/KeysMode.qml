@@ -19,7 +19,6 @@ IslandMode {
 					[["Super", "E"], "Files", "thunar folder"],
 					[["Super", "V"], "Clipboard history", "paste copy"],
 					[["Super", "Y"], "YubiKey code", "oath otp 2fa"],
-					[["Super", "G"], "Gather", "meeting call office"],
 					[["Super", "A"], "Control centre", "wifi bluetooth sound volume battery settings"],
 					[["Super", "N"], "Notification centre", "calendar history"],
 					[["Super", "O"], "Open the notification", "click popup act"],
