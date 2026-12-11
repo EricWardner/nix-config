@@ -64,7 +64,9 @@ Singleton {
 	}
 
 	function write() {
-		writer.command = ["brightnessctl", "-q", "set", wanted + "%"];
+		// The device the level is read from, so both mean the same panel
+		const device = Host.backlightDir.split("/").pop();
+		writer.command = ["brightnessctl", "-q"].concat(device ? ["-d", device] : [], ["set", wanted + "%"]);
 		wanted = -1;
 		writer.running = true;
 	}
