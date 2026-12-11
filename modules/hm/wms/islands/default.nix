@@ -165,6 +165,16 @@ in
     # The Hyprland module turns it on (wms/hypr): the shell still needs
     # Hyprland for its workspaces, windows and captures (see its README)
     enable = mkEnableOption "the islands Quickshell shell";
+    ipc = mkOption {
+      type = lib.types.str;
+      readOnly = true;
+      default = "${pkgs.quickshell}/bin/qs ipc -c islands call";
+      description = ''
+        The command that calls the shell from outside (keybinds, the
+        launcher, hypridle): add a target and a function, as in
+        `''${config.modules.islands.ipc} panel toggle control`.
+      '';
+    };
     sessionTarget = mkOption {
       type = lib.types.str;
       default = "graphical-session.target";

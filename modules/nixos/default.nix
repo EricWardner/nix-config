@@ -171,7 +171,7 @@ in
         # dangling after the weekly timer fired 4.5 days after the last
         # `nh home switch`).
         clean.extraArgs = "--keep-since 7d --keep 5 --no-gcroots";
-        flake = "/home/${user.username}/nix-config";
+        flake = user.flake;
       };
 
       thunar = {

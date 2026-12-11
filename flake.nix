@@ -80,6 +80,8 @@
       };
       user = {
         username = "ewardner";
+        # Where this repo is checked out: nh and nix-keep work from it
+        flake = "/home/ewardner/nix-config";
         fullName = "Eric Wardner";
         work = {
           email = "ewardner@tiberius.com";

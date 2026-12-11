@@ -131,7 +131,7 @@ let
 
   grep = "${pkgs.gnugrep}/bin/grep";
   # The islands shell: notifications and Do Not Disturb (wms/islands)
-  islands = "${pkgs.quickshell}/bin/qs ipc -c islands call";
+  islands = config.modules.islands.ipc;
 
   # A rounded tile in one of the theme's accents with a line glyph inked on
   # it, like the icons in the islands' panels. It reads on the launcher's
@@ -406,9 +406,9 @@ let
         "call"
         "office"
       ];
-      # What Super+G runs (hypr/hyprland.nix)
+      # What Super+G runs (from the Chrome module)
       script = ''
-        ${afterLauncher} launch-webapp https://work.tiberius.com
+        ${afterLauncher} gather
         echo "Opening Gather"
       '';
     };

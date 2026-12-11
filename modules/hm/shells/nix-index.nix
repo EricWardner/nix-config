@@ -2,12 +2,13 @@
   config,
   inputs,
   lib,
+  user,
   pkgs,
   ...
 }:
 let
   nix-locate = "${config.programs.nix-index.package}/bin/nix-locate";
-  repo = "${config.home.homeDirectory}/nix-config";
+  repo = user.flake;
 
   # Given a config's `options`, the module namespaces that have a module
   # named $NIX_KEEP_NAME (programs.steam, services.syncthing, ...).

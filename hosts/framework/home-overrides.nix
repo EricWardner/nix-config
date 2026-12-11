@@ -7,6 +7,7 @@
       {
         name = "eDP-1";
         workspace = "10";
+        chat = true;
         enabled = true;
         scale = "1.6";
       }

@@ -1,7 +1,6 @@
 {
   config,
   lib,
-  pkgs,
   ...
 }:
 with lib;
@@ -10,7 +9,7 @@ let
   # The islands shell dims and undims, as it makes the brightness keys'
   # changes: a key press that wakes the screen would otherwise race
   # hypridle's restore
-  brightness = "${pkgs.quickshell}/bin/qs ipc -c islands call brightness";
+  brightness = "${config.modules.islands.ipc} brightness";
 in
 {
   options.modules.hypridle = {

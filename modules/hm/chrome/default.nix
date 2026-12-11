@@ -9,6 +9,11 @@ let
   cfg = config.modules.chrome;
   chrome = "${config.programs.google-chrome.finalPackage}/bin/google-chrome-stable";
 
+  # A site in its own window: `launch-webapp URL`
+  launchWebapp = pkgs.writeShellScriptBin "launch-webapp" ''
+    exec ${chrome} --app="$1" "''${@:2}"
+  '';
+
   chromeHere = pkgs.writeShellApplication {
     name = "chrome-here";
     runtimeInputs = [
@@ -70,9 +75,12 @@ in
     };
 
     home.packages = [
-      # A site in its own window: `launch-webapp URL`
-      (pkgs.writeShellScriptBin "launch-webapp" ''
-        exec ${chrome} --app="$1" "''${@:2}"
+      launchWebapp
+      # Through the company redirect to the current Gather space, so a new
+      # Gather link needs no config change. The window class comes from
+      # this URL (hypr/lua/rules.lua, the islands' Glyphs.qml).
+      (pkgs.writeShellScriptBin "gather" ''
+        exec ${launchWebapp}/bin/launch-webapp https://work.tiberius.com "$@"
       '')
     ];
 

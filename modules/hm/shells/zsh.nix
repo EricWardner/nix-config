@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  user,
   ...
 }:
 let
@@ -26,7 +27,7 @@ in
       };
       shellAliases =
         let
-          flakeDir = "$HOME/nix-config";
+          flakeDir = user.flake;
         in
         {
           rb = "nh os switch ${flakeDir}";

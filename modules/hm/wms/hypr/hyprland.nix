@@ -20,7 +20,7 @@ let
   vicinae = "${config.programs.vicinae.package}/bin/vicinae";
   wpctl = "${pkgs.wireplumber}/bin/wpctl";
   playerctl = "${pkgs.playerctl}/bin/playerctl";
-  islands = "${pkgs.quickshell}/bin/qs ipc -c islands call";
+  islands = config.modules.islands.ipc;
   slack = "${pkgs.slack}/bin/slack";
   toLua = lib.generators.toLua { };
   commands = {
@@ -29,10 +29,8 @@ let
     launcher = "${vicinae} toggle";
     clipboard = "${vicinae} deeplink vicinae://launch/clipboard/history";
     oath = "oath 19125157";
-    # Redirects to the current Gather space, so a new Gather link needs no
-    # config change (the window class comes from this URL too: lua/rules.lua).
-    # The launcher's "Open Gather" runs the same (launchers/vicinae.nix).
-    gather = "launch-webapp https://work.tiberius.com";
+    # From the Chrome module, like the launcher's "Open Gather"
+    gather = "gather";
     lock = "${pkgs.systemd}/bin/loginctl lock-session";
     # The islands shell's capture overlay (wms/islands): Print to choose,
     # Shift+Print and Ctrl+Print to take the window or the screen at once
@@ -130,6 +128,11 @@ in
               type = types.nullOr types.str;
               default = null;
               description = "Default workspace to bind to this monitor.";
+            };
+            chat = mkOption {
+              type = types.bool;
+              default = false;
+              description = "Open the chat workspace (special:chat: Slack, Gather) here.";
             };
           };
         }
@@ -260,17 +263,16 @@ in
               }
             ];
 
-          workspace_rule = [
-            {
+          workspace_rule =
+            map (m: {
               workspace = "special:chat";
-              monitor = "eDP-1";
-            }
-          ]
-          ++ map (m: {
-            workspace = m.workspace;
-            monitor = m.name;
-            default = true;
-          }) (lib.filter (m: m.enabled && m.workspace != null) cfg.monitors);
+              monitor = m.name;
+            }) (lib.filter (m: m.enabled && m.chat) cfg.monitors)
+            ++ map (m: {
+              workspace = m.workspace;
+              monitor = m.name;
+              default = true;
+            }) (lib.filter (m: m.enabled && m.workspace != null) cfg.monitors);
 
           # Home Manager renders this as hl.config(); Stylix merges colors here.
           config = {
