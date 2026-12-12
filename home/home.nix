@@ -1,4 +1,5 @@
 {
+  lib,
   pkgs,
   ...
 }:
@@ -80,6 +81,8 @@ in
   };
   gtk = {
     enable = true;
+    # Stylix picks light adw-gtk3, whose dialog buttons hardcode dark text.
+    theme.name = lib.mkForce "adw-gtk3-dark";
     iconTheme = {
       package = pkgs.papirus-icon-theme;
       name = "Papirus-Dark";
