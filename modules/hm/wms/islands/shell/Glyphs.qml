@@ -1,13 +1,16 @@
 pragma Singleton
 
 import Quickshell
+import Quickshell.Io
 
 // The bar's icons. Status icons are SF Symbols, which ship inside SF Pro as
 // private-use characters from U+100000, unnamed in the font; these code
 // points were found by rendering them. SF Symbols has no logos, so the
 // launcher and the workspaces' app icons are Nerd Font glyphs, and where
-// that font has no logo either (Gather, Signal, Claude), an SVG in logos/.
+// that font has no logo either (Signal, Claude), an SVG in logos/.
 Singleton {
+	id: root
+
 	readonly property string sunMin: String.fromCodePoint(0x1001AB)
 	readonly property string sunMax: String.fromCodePoint(0x1001AD)
 	readonly property string moonFill: String.fromCodePoint(0x1001BA)
@@ -67,14 +70,10 @@ Singleton {
 	// Wi-Fi signal, weakest to strongest
 	readonly property var wifiStrength: [0xF091F, 0xF0922, 0xF0925, 0xF0928].map(c => String.fromCodePoint(c))
 
-	// Gather's window: Chrome names an --app window's class for the URL it
-	// opened (commands.gather in the Hyprland module, the company's address
-	// for Gather) and the profile it opened in, which can change
-	readonly property var gather: /^chrome-work\.tiberius\.com__/
-
-	// A window's icon on its workspace, by class (the first match wins): a
-	// Nerd Font code point, or the name of an SVG in logos/. Nothing for
-	// classes not listed
+	// A window's icon on its workspace, by class, the first match winning:
+	// this machine's (Host.apps), then these, each a Nerd Font code point or
+	// an SVG, then the icon theme's symbolic icon for the app's desktop
+	// entry, then a plain window
 	readonly property var apps: [
 		[/google-chrome/, 0xF268],
 		[/firefox/, 0xE745],
@@ -82,22 +81,42 @@ Singleton {
 		[/^code$/i, 0xF0A1E],
 		[/slack/, 0xF04B1],
 		[/spotify/, 0xF04C7],
-		// By class only: a title rule also caught any window with the word
-		// Gather in its title (a terminal, a doc)
-		[gather, "gather"],
-		[/^signal$/, "signal"],
-		[/^com\.anthropic\.Claude$/, "claude"],
+		[/^signal$/, Quickshell.shellPath("logos/signal.svg")],
+		[/^com\.anthropic\.Claude$/, Quickshell.shellPath("logos/claude.svg")],
 	]
+	readonly property string window: String.fromCodePoint(0xF08C6)
+	// The names of the symbolic app icons Qt can find (islands-symbolic-icons)
+	property var symbolic: new Set()
 
-	// What AppIcon draws: { glyph } or { logo }, or null
+	// What AppIcon draws: { glyph }, { logo } (an SVG's path) or { image }
 	function app(windowClass: string): var {
-		const icon = apps.find(([pattern]) => pattern.test(windowClass))?.[1];
-		if (icon === undefined)
-			return null;
-		return typeof icon === "number" ? {
-			"glyph": String.fromCodePoint(icon)
+		const own = Host.app(windowClass);
+		const icon = own?.glyph ?? own?.logo ?? apps.find(([pattern]) => pattern.test(windowClass))?.[1];
+		if (typeof icon === "number")
+			return {
+				"glyph": String.fromCodePoint(icon)
+			};
+		if (typeof icon === "string")
+			return {
+				"logo": icon
+			};
+		// Read so a binding calling this runs again once the entries are
+		// scanned: heuristicLookup alone doesn't tell it
+		DesktopEntries.applications.values;
+		const entry = DesktopEntries.heuristicLookup(windowClass);
+		const name = `${entry?.icon}-symbolic`;
+		return symbolic.has(name) ? {
+			"image": Quickshell.iconPath(name)
 		} : {
-			"logo": icon
+			"glyph": window
 		};
+	}
+
+	Process {
+		command: ["islands-symbolic-icons"]
+		running: true
+		stdout: StdioCollector {
+			onStreamFinished: root.symbolic = new Set(text.split("\n").filter(name => name !== ""))
+		}
 	}
 }

@@ -1,0 +1,25 @@
+# islands-symbolic-icons: the names of the symbolic app icons Qt can find
+# for the shell (shell/Glyphs.qml), one a line: in its icon theme
+# ($QS_ICON_THEME), the themes that one inherits, and hicolor, where apps
+# put their own. Asked for a missing "slack-symbolic", Qt answers with the
+# full-colour "slack", which the bar's colour fills in solid.
+IFS=: read -ra data <<<"${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+data=("${XDG_DATA_HOME:-$HOME/.local/share}" "${data[@]}")
+
+themes=("${QS_ICON_THEME:-hicolor}")
+for dir in "${data[@]}"; do
+  index=$dir/icons/${themes[0]}/index.theme
+  if [[ -f $index ]]; then
+    IFS=, read -ra inherited <<<"$(sed -n 's/^Inherits=//p' "$index")"
+    themes+=("${inherited[@]}")
+    break
+  fi
+done
+themes+=(hicolor)
+
+for dir in "${data[@]}"; do
+  for theme in "${themes[@]}"; do
+    [[ -d $dir/icons/$theme ]] || continue
+    find -L "$dir/icons/$theme" -path '*/apps/*' -name '*-symbolic.*' -printf '%f\n' 2>/dev/null
+  done
+done | sed 's/\.[^.]*$//' | sort -u

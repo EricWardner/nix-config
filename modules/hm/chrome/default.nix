@@ -78,10 +78,19 @@ in
       launchWebapp
       # Through the company redirect to the current Gather space, so a new
       # Gather link needs no config change. The window class comes from
-      # this URL (hypr/lua/rules.lua, the islands' Glyphs.qml).
+      # this URL (hypr/lua/rules.lua, modules.islands.apps below).
       (pkgs.writeShellScriptBin "gather" ''
         exec ${launchWebapp}/bin/launch-webapp https://work.tiberius.com "$@"
       '')
+    ];
+
+    # The class also names the profile it opened in, which can change
+    modules.islands.apps = [
+      {
+        class = "^chrome-work\\.tiberius\\.com__";
+        name = "Gather";
+        logo = ./gather.svg;
+      }
     ];
 
     # CLI tools open links through $BROWSER, not xdg-open

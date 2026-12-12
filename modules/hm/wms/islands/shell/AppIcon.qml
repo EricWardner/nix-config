@@ -1,18 +1,21 @@
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
 
-// A window's icon on its workspace (Glyphs.app): a Nerd Font glyph, or, for
-// an app that font has no logo of, the outline in logos/NAME.svg, filled in
-// the bar's colour at the glyphs' size. Drawn as a shape: as an Image it was
-// rasterised, and came out softer than the glyphs beside it.
+// A window's icon on its workspace (Glyphs.app): a Nerd Font glyph; or, for
+// an app that font has no logo of, the outline in an SVG, filled in the
+// bar's colour at the glyphs' size, drawn as a shape (as an Image it was
+// rasterised, and came out softer than the glyphs beside it); or the icon
+// theme's symbolic icon, in the bar's colour.
 Item {
 	id: root
 
-	// One or the other
+	// One of the three
 	property string glyph
 	property string logo
+	property string image
 
 	// The SVG's one path, and its viewBox: x, y, width, height
 	readonly property string svg: logo !== "" ? file.text() : ""
@@ -23,7 +26,7 @@ Item {
 	readonly property real size: Theme.fontSize * 0.84
 	readonly property real drop: Theme.fontSize * 0.03
 
-	implicitWidth: logo !== "" ? size * box[2] / box[3] : text.implicitWidth
+	implicitWidth: logo !== "" ? size * box[2] / box[3] : image !== "" ? size : text.implicitWidth
 	implicitHeight: text.implicitHeight
 
 	// In the regular weight: the icon font has no bold, and Qt would fake one
@@ -36,7 +39,7 @@ Item {
 	FileView {
 		id: file
 
-		path: root.logo !== "" ? Quickshell.shellPath(`logos/${root.logo}.svg`) : ""
+		path: root.logo
 		blockLoading: true
 	}
 
@@ -58,5 +61,26 @@ Item {
 				path: root.outline
 			}
 		}
+	}
+
+	Image {
+		id: themed
+
+		visible: false
+		y: (root.height - root.size) / 2 + root.drop
+		width: root.size
+		height: root.size
+		sourceSize: Qt.size(width, height)
+		source: root.image
+	}
+
+	// Whatever colour the theme drew it in, white, then the bar's
+	MultiEffect {
+		visible: root.image !== ""
+		anchors.fill: themed
+		source: themed
+		brightness: 1
+		colorization: 1
+		colorizationColor: Theme.fg
 	}
 }

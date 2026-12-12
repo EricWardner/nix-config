@@ -17,6 +17,15 @@ Singleton {
 	readonly property string backlightDir: backlight.path
 	// For the YubiKey touch prompt
 	readonly property string attentionSound: config.attentionSound ?? ""
+	// Apps by their windows' class (modules.islands.apps): { pattern, name,
+	// glyph, logo }, each but the pattern possibly null
+	readonly property var apps: (config.apps ?? []).map(app => Object.assign({
+			"pattern": new RegExp(app.class)
+		}, app))
+
+	function app(windowClass: string): var {
+		return apps.find(app => app.pattern.test(windowClass)) ?? null;
+	}
 
 	FileView {
 		path: Quickshell.env("HOME") + "/.config/islands/config.json"

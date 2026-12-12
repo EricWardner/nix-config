@@ -125,6 +125,15 @@ let
     fi
     exec ${pkgs.ghostty}/bin/ghostty --class=com.mitchellh.ghostty.btop -e ${pkgs.btop}/bin/btop
   '';
+  islandsSymbolicIcons = pkgs.writeShellApplication {
+    name = "islands-symbolic-icons";
+    runtimeInputs = with pkgs; [
+      findutils
+      gnused
+      coreutils
+    ];
+    text = builtins.readFile ./islands-symbolic-icons;
+  };
   # usage-look FROM TO TITLE APP...: a row of the battery page's "On
   # battery" and "Today" lists, looked into in a window: islands-usage's
   # report of how much the apps used between those times and when, and of
@@ -217,6 +226,39 @@ in
       default = "fahrenheit";
       description = "The weather island's temperatures.";
     };
+    apps = mkOption {
+      type = lib.types.listOf (
+        lib.types.submodule {
+          options = {
+            class = mkOption {
+              type = lib.types.str;
+              description = "A JavaScript regular expression the window's class must match.";
+            };
+            name = mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              description = "What the bar calls it while it has focus, over its desktop entry's name.";
+            };
+            glyph = mkOption {
+              type = lib.types.nullOr lib.types.int;
+              default = null;
+              description = "A Symbols Nerd Font code point.";
+            };
+            logo = mkOption {
+              type = lib.types.nullOr lib.types.path;
+              default = null;
+              description = "An SVG of one path, filled in the bar's colour.";
+            };
+          };
+        }
+      );
+      default = [ ];
+      description = ''
+        Apps by their windows' class, for the bar: a name, and a workspace
+        icon (a glyph or a logo) tried before the shell's own
+        (shell/Glyphs.qml).
+      '';
+    };
     followTimeZone = mkOption {
       type = lib.types.bool;
       default = true;
@@ -251,6 +293,7 @@ in
       islandsCalendar
       islandsWeather
       islandsUsage
+      islandsSymbolicIcons
       # nm-connection-editor, behind the Wi-Fi page's "Network settings…"
       pkgs.networkmanagerapplet
     ];
@@ -310,6 +353,10 @@ in
         powerSensor
         fanSensor
         ;
+      apps = map (app: {
+        inherit (app) class name glyph;
+        logo = if app.logo == null then null else "${app.logo}";
+      }) cfg.apps;
       attentionSound = "${pkgs.sound-theme-freedesktop}/share/sounds/freedesktop/stereo/dialog-warning.oga";
     };
 

@@ -16,7 +16,7 @@ Item {
 
 	readonly property string name: modelData.name.replace(/^special:/, "")
 	readonly property var windows: modelData.toplevels.values
-	readonly property var icons: windows.map(w => Glyphs.app(w.wayland?.appId ?? w.lastIpcObject?.class ?? "")).filter(icon => icon !== null)
+	readonly property var icons: windows.map(w => Glyphs.app(w.wayland?.appId ?? w.lastIpcObject?.class ?? ""))
 
 	// How much it shows, as the bar has room (Bar): 0 an icon per window,
 	// 1 one per app, 2 the name alone
@@ -38,7 +38,7 @@ Item {
 	}
 
 	function key(icon: var): string {
-		return (icon.glyph ?? "") + "|" + (icon.logo ?? "");
+		return [icon.glyph, icon.logo, icon.image].join("|");
 	}
 
 	implicitWidth: widths[level]
@@ -75,6 +75,7 @@ Item {
 				visible: root.level === 0 || (root.level === 1 && firstOfApp)
 				glyph: modelData.glyph ?? ""
 				logo: modelData.logo ?? ""
+				image: modelData.image ?? ""
 			}
 		}
 	}

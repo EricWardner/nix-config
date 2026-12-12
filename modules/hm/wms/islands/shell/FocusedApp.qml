@@ -21,9 +21,7 @@ BarText {
 			return "Desktop";
 		// Looked up again once the desktop entries are read
 		DesktopEntries.applications.values;
-		if (Glyphs.gather.test(appId))
-			return "Gather";
-		return ({
+		return Host.app(appId)?.name ?? ({
 				"com.mitchellh.ghostty.btop": "btop",
 				"com.mitchellh.ghostty.usage": "CPU usage"
 			})[appId] ?? DesktopEntries.heuristicLookup(appId)?.name ?? appId;
