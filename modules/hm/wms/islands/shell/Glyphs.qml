@@ -1,7 +1,6 @@
 pragma Singleton
 
 import Quickshell
-import Quickshell.Io
 
 // The bar's icons. Status icons are SF Symbols, which ship inside SF Pro as
 // private-use characters from U+100000, unnamed in the font; these code
@@ -9,8 +8,6 @@ import Quickshell.Io
 // launcher and the workspaces' app icons are Nerd Font glyphs, and where
 // that font has no logo either (Signal, Claude), an SVG in logos/.
 Singleton {
-	id: root
-
 	readonly property string sunMin: String.fromCodePoint(0x1001AB)
 	readonly property string sunMax: String.fromCodePoint(0x1001AD)
 	readonly property string moonFill: String.fromCodePoint(0x1001BA)
@@ -85,8 +82,6 @@ Singleton {
 		[/^com\.anthropic\.Claude$/, Quickshell.shellPath("logos/claude.svg")],
 	]
 	readonly property string window: String.fromCodePoint(0xF08C6)
-	// The names of the symbolic app icons Qt can find (islands-symbolic-icons)
-	property var symbolic: new Set()
 
 	// What AppIcon draws: { glyph }, { logo } (an SVG's path) or { image }
 	function app(windowClass: string): var {
@@ -105,18 +100,12 @@ Singleton {
 		DesktopEntries.applications.values;
 		const entry = DesktopEntries.heuristicLookup(windowClass);
 		const name = `${entry?.icon}-symbolic`;
-		return symbolic.has(name) ? {
+		// Exactly that name: asked for a missing "slack-symbolic", Qt finds the
+		// full-colour "slack", which the bar's colour fills in solid
+		return entry?.icon && !entry.icon.startsWith("/") && Quickshell.hasThemeIcon(name) ? {
 			"image": Quickshell.iconPath(name)
 		} : {
 			"glyph": window
 		};
-	}
-
-	Process {
-		command: ["islands-symbolic-icons"]
-		running: true
-		stdout: StdioCollector {
-			onStreamFinished: root.symbolic = new Set(text.split("\n").filter(name => name !== ""))
-		}
 	}
 }

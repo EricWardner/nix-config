@@ -125,15 +125,6 @@ let
     fi
     exec ${pkgs.ghostty}/bin/ghostty --class=com.mitchellh.ghostty.btop -e ${pkgs.btop}/bin/btop
   '';
-  islandsSymbolicIcons = pkgs.writeShellApplication {
-    name = "islands-symbolic-icons";
-    runtimeInputs = with pkgs; [
-      findutils
-      gnused
-      coreutils
-    ];
-    text = builtins.readFile ./islands-symbolic-icons;
-  };
   # usage-look FROM TO TITLE APP...: a row of the battery page's "On
   # battery" and "Today" lists, looked into in a window: islands-usage's
   # report of how much the apps used between those times and when, and of
@@ -293,7 +284,6 @@ in
       islandsCalendar
       islandsWeather
       islandsUsage
-      islandsSymbolicIcons
       # nm-connection-editor, behind the Wi-Fi page's "Network settings…"
       pkgs.networkmanagerapplet
     ];

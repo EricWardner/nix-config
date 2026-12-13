@@ -74,12 +74,14 @@ Item {
 		source: root.image
 	}
 
-	// Whatever colour the theme drew it in, white, then the bar's
+	// The bar's colour, whatever the theme drew it in: no contrast leaves
+	// every pixel half-bright, the brightness makes it white
 	MultiEffect {
 		visible: root.image !== ""
 		anchors.fill: themed
 		source: themed
-		brightness: 1
+		contrast: -1
+		brightness: 0.5
 		colorization: 1
 		colorizationColor: Theme.fg
 	}
