@@ -86,7 +86,15 @@ Singleton {
 	// What AppIcon draws: { glyph }, { logo } (an SVG's path) or { image }
 	function app(windowClass: string): var {
 		const own = Host.app(windowClass);
-		const icon = own?.glyph ?? own?.logo ?? apps.find(([pattern]) => pattern.test(windowClass))?.[1];
+		if (own?.glyph)
+			return {
+				"glyph": own.glyph
+			};
+		if (own?.logo)
+			return {
+				"logo": own.logo
+			};
+		const icon = apps.find(([pattern]) => pattern.test(windowClass))?.[1];
 		if (typeof icon === "number")
 			return {
 				"glyph": String.fromCodePoint(icon)

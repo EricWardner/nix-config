@@ -91,6 +91,13 @@ in
         name = "Gather";
         logo = ./gather.svg;
       }
+      # Its process is "chrome", and its app ID names the hidden duplicate
+      # entry below
+      {
+        command = "^(chrome|com\\.google\\.Chrome)$";
+        name = "Google Chrome";
+        icon = "google-chrome";
+      }
     ];
 
     # CLI tools open links through $BROWSER, not xdg-open

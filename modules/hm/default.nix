@@ -8,6 +8,7 @@
   imports = [
     ./wms
     ./chrome
+    ./dev-apps
     ./git
     ./yubikey
     ./tether.nix

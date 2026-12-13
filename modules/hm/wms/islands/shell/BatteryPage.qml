@@ -39,26 +39,33 @@ Column {
 	readonly property var shownApps: view === "now" ? apps : period?.apps ?? []
 
 	// "chrome", or ".claude-unwrapp" (a Nix wrapper's name, cut to 15
-	// characters) as "claude", by its desktop entry where it has one; some
-	// entries are named for neither the command nor the window. Docker's
-	// daemons count as one app. islands-usage's names (cgroups': app IDs,
-	// services, "docker" for the containers; and the programs it names in
-	// the terminals) go through here too.
+	// characters) as "claude": this machine's apps first (Host.apps), then
+	// the shell's own, then the desktop entry it has, by its ID or by the
+	// command it runs. islands-usage's names (cgroups': app IDs, services,
+	// "docker" for the containers; and the programs it names in the
+	// terminals) go through here too. One with none of those has its name
+	// as `fallback`, for an icon theme's icon of that name (topApps).
 	function app(command: string): var {
 		const name = command.startsWith(".") ? command.slice(1).replace(/-(un)?wra?p?p?e?d?$/, "") : command;
-		// "node:vite": a script, under what runs it
+		// "node:vite": a script, by its own entry or under what runs it
 		const script = /^(node|python|bun|deno|ruby|perl):(.+)$/.exec(name);
-		// The browser tests, and the browsers they run, by their runner
-		if ((script ? script[2] : name) === "playwright")
+		if (script) {
+			const own = Host.command(script[2]);
+			return own ? ownApp(own, script[2]) : Object.assign(app(script[1]), {
+				"name": script[2]
+			});
+		}
+		// Nix's Chromium, as browser automation runs it: as an app of its own,
+		// or by its process name, which less its wrapper's decoration would
+		// pass for Google Chrome's "chrome"
+		if (name === "org.chromium.Chromium" || command === ".chrome-wrapped")
 			return {
-				"name": "Playwright",
-				"icon": Qt.resolvedUrl("icons/playwright.svg")
+				"name": "Chromium",
+				"icon": Quickshell.iconPath("chromium", true)
 			};
-		if (script)
-			return {
-				"name": script[2],
-				"icon": script[1] === "node" ? Qt.resolvedUrl("icons/nodejs.png") : Quickshell.iconPath(script[1], true)
-			};
+		const own = Host.command(name);
+		if (own)
+			return ownApp(own, name);
 		// What ran in the terminals and was gone before below saw it twice:
 		// builds and tests, mostly
 		if (name === "terminal")
@@ -77,41 +84,15 @@ Column {
 				"name": "Nix",
 				"icon": Quickshell.iconPath("nix-snowflake", true)
 			};
-		// A package manager at work of its own ("npm ci"), not running a script
-		if (["npm", "pnpm", "yarn", "corepack"].includes(name))
-			return {
-				"name": name,
-				"icon": Qt.resolvedUrl("icons/nodejs.png")
-			};
 		if (["pipewire", "pipewire-pulse", "wireplumber"].includes(name))
 			return {
 				"name": "PipeWire",
 				"icon": ""
 			};
-		// The browser tests start from a terminal, with no window
-		// (chrome-headless-shell, cut short)
-		if (name === "chrome-headless")
-			return {
-				"name": "Headless Chrome",
-				"icon": Quickshell.iconPath("chromium", true)
-			};
-		// Nix's Chromium, as browser automation runs it: as an app of its own,
-		// or by its process name, which less its wrapper's decoration would
-		// pass for Google Chrome's "chrome"
-		if (name === "org.chromium.Chromium" || command === ".chrome-wrapped")
-			return {
-				"name": "Chromium",
-				"icon": Quickshell.iconPath("chromium", true)
-			};
 		if (name === "other")
 			return {
 				"name": "Other apps",
 				"icon": ""
-			};
-		if (name === "claude")
-			return {
-				"name": "Claude Code",
-				"icon": Qt.resolvedUrl("icons/claude.svg")
 			};
 		if (name === "Hyprland")
 			return {
@@ -123,64 +104,6 @@ Column {
 				"name": "below",
 				"icon": Qt.resolvedUrl("icons/below.svg")
 			};
-		// air, which rebuilds and restarts a Go server as its files change, by
-		// the cloud its project goes by
-		if (name === "air")
-			return {
-				"name": "air",
-				"icon": "",
-				"glyph": "☁️"
-			};
-		if (name === "process-compose")
-			return {
-				"name": "Process Compose",
-				"icon": Qt.resolvedUrl("icons/process-compose.svg")
-			};
-		// Git, with the helpers it runs ("git-remote-http"), and the prompt's
-		// status daemon under its own name
-		if (name === "git" || name.startsWith("git-") || name === "gitstatusd")
-			return {
-				"name": name === "gitstatusd" ? name : "Git",
-				"icon": Qt.resolvedUrl("icons/git.svg")
-			};
-		// Go: the parts of a build as one, a package's tests by their
-		// binary's name ("handlers.test"), and its tools under their own
-		const gopher = Qt.resolvedUrl("icons/gopher.svg");
-		if (["compile", "link", "asm", "cgo", "vet"].includes(name))
-			return {
-				"name": "Go build",
-				"icon": gopher
-			};
-		if (name.endsWith(".test"))
-			return {
-				"name": "Go tests",
-				"icon": gopher
-			};
-		if (["go", "gopls", "gofmt", "golangci-lint", "staticcheck", "dlv"].includes(name))
-			return {
-				"name": name,
-				"icon": gopher
-			};
-		// Rust, likewise: the compiler and the crates' build scripts
-		// ("build-script-build", cut short) as one
-		const ferris = Qt.resolvedUrl("icons/ferris.svg");
-		if (["rustc", "build-script-bu"].includes(name))
-			return {
-				"name": "Rust build",
-				"icon": ferris
-			};
-		if (["cargo", "rust-analyzer", "rust-analyzer-p", "rustfmt", "rustdoc", "clippy-driver", "cargo-clippy", "rustup"].includes(name))
-			return {
-				"name": name === "rust-analyzer-p" ? "rust-analyzer" : name,
-				"icon": ferris
-			};
-		// Node with no script to name it by (top shows its main thread's
-		// name for the process)
-		if (name === "MainThread" || name === "node")
-			return {
-				"name": "Node.js",
-				"icon": Qt.resolvedUrl("icons/nodejs.png")
-			};
 		if (["docker", "dockerd", "containerd", "containerd-shim"].includes(name))
 			return {
 				"name": "Docker",
@@ -191,14 +114,22 @@ Column {
 				"name": "Islands",
 				"icon": Qt.resolvedUrl("icons/quickshell.svg")
 			};
-		const entry = DesktopEntries.heuristicLookup(({
-					"chrome": "google-chrome",
-					"com.google.Chrome": "google-chrome",
-					"ghostty": "com.mitchellh.ghostty"
-				})[name] ?? name);
-		return {
+		const entry = DesktopEntries.heuristicLookup(name) ?? DesktopEntries.applications.values.find(entry => entry.command[0]?.split("/").pop() === name);
+		return entry?.icon ? {
+			"name": entry.name,
+			"icon": Quickshell.iconPath(entry.icon, true)
+		} : {
 			"name": entry?.name ?? name,
-			"icon": entry?.icon ? Quickshell.iconPath(entry.icon, true) : ""
+			"icon": "",
+			"fallback": name
+		};
+	}
+
+	function ownApp(own: var, name: string): var {
+		return {
+			"name": own.name ?? name,
+			"icon": Inbox.iconSource(own.icon ?? ""),
+			"glyph": own.glyph
 		};
 	}
 
@@ -225,7 +156,10 @@ Column {
 			byApp[a.name].parts.push([name, share]);
 		}
 		return Object.values(byApp).filter(a => a.share >= least).sort((a, b) => b.share - a.share).slice(0, 3).map(a => Object.assign(a, {
-					"names": a.parts.sort((x, y) => y[1] - x[1]).map(part => part[0])
+					"names": a.parts.sort((x, y) => y[1] - x[1]).map(part => part[0]),
+					// Only for the rows shown: a name the theme lacks has Qt look
+					// in every icon directory, ~10-40 ms
+					"icon": a.icon || (a.fallback && Quickshell.hasThemeIcon(a.fallback) ? Quickshell.iconPath(a.fallback) : "")
 				}));
 	}
 

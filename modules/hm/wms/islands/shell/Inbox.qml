@@ -77,10 +77,11 @@ Singleton {
 		return Quickshell.iconPath(source, true);
 	}
 
-	// An icon of our own for a notification, over whatever it sends: Claude
-	// Code's (it notifies through Ghostty). "" for any other.
+	// An icon of our own for a notification, over whatever it sends: that of
+	// the app (Host.apps) its summary names, as Claude Code's does (it
+	// notifies through Ghostty). "" for any other.
 	function ownIcon(n: Notification): string {
-		return n?.summary === "Claude Code" ? Qt.resolvedUrl("icons/claude.svg") : "";
+		return iconSource(Host.apps.find(app => app.icon !== null && app.name === n?.summary)?.icon ?? "");
 	}
 
 	// The app's icon, never the notification's own image

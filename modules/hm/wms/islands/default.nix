@@ -222,32 +222,56 @@ in
         lib.types.submodule {
           options = {
             class = mkOption {
-              type = lib.types.str;
-              description = "A JavaScript regular expression the window's class must match.";
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              description = "A JavaScript regular expression its windows' class matches.";
+            };
+            command = mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              description = ''
+                A JavaScript regular expression its processes' names match, as
+                the battery page's lists name them: cut to 15 characters, a
+                Nix wrapper's name without its dot and "-wrapped", a script
+                by its own name ("vite" for node:vite).
+              '';
             };
             name = mkOption {
               type = lib.types.nullOr lib.types.str;
               default = null;
-              description = "What the bar calls it while it has focus, over its desktop entry's name.";
+              description = ''
+                What the bar calls it, over its desktop entry's name; for a
+                command, the process's own name if null. A notification with
+                this summary also gets its icon.
+              '';
             };
             glyph = mkOption {
-              type = lib.types.nullOr lib.types.int;
+              type = lib.types.nullOr (lib.types.either lib.types.int lib.types.str);
               default = null;
-              description = "A Symbols Nerd Font code point.";
+              description = "A Symbols Nerd Font code point, or the text itself.";
             };
             logo = mkOption {
               type = lib.types.nullOr lib.types.path;
               default = null;
-              description = "An SVG of one path, filled in the bar's colour.";
+              description = "An SVG of one path, filled in the bar's colour, for its windows.";
+            };
+            icon = mkOption {
+              type = lib.types.nullOr (lib.types.either lib.types.path lib.types.str);
+              default = null;
+              description = ''
+                An image, or an icon theme's name for one, in its own colours,
+                for the battery page's lists and its notifications.
+              '';
             };
           };
         }
       );
       default = [ ];
       description = ''
-        Apps by their windows' class, for the bar: a name, and a workspace
-        icon (a glyph or a logo) tried before the shell's own
-        (shell/Glyphs.qml).
+        Apps, by their windows' class or their processes' names, for the
+        bar: tried before the shell's own (shell/Glyphs.qml for windows,
+        shell/BatteryPage.qml for processes). A window's icon is the glyph
+        or the logo; a process's, the icon or the glyph.
       '';
     };
     followTimeZone = mkOption {
@@ -344,8 +368,14 @@ in
         fanSensor
         ;
       apps = map (app: {
-        inherit (app) class name glyph;
+        inherit (app)
+          class
+          command
+          name
+          glyph
+          ;
         logo = if app.logo == null then null else "${app.logo}";
+        icon = if app.icon == null then null else "${app.icon}";
       }) cfg.apps;
       attentionSound = "${pkgs.sound-theme-freedesktop}/share/sounds/freedesktop/stereo/dialog-warning.oga";
     };

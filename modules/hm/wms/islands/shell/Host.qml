@@ -17,14 +17,21 @@ Singleton {
 	readonly property string backlightDir: backlight.path
 	// For the YubiKey touch prompt
 	readonly property string attentionSound: config.attentionSound ?? ""
-	// Apps by their windows' class (modules.islands.apps): { pattern, name,
-	// glyph, logo }, each but the pattern possibly null
-	readonly property var apps: (config.apps ?? []).map(app => Object.assign({
-			"pattern": new RegExp(app.class)
-		}, app))
+	// Apps, by their windows' class or their processes' names
+	// (modules.islands.apps): { name, glyph (as text), logo, icon }, any of
+	// them null
+	readonly property var apps: (config.apps ?? []).map(app => Object.assign({}, app, {
+			"classPattern": app.class === null ? null : new RegExp(app.class),
+			"commandPattern": app.command === null ? null : new RegExp(app.command),
+			"glyph": typeof app.glyph === "number" ? String.fromCodePoint(app.glyph) : app.glyph
+		}))
 
 	function app(windowClass: string): var {
-		return apps.find(app => app.pattern.test(windowClass)) ?? null;
+		return apps.find(app => app.classPattern?.test(windowClass)) ?? null;
+	}
+
+	function command(name: string): var {
+		return apps.find(app => app.commandPattern?.test(name)) ?? null;
 	}
 
 	FileView {

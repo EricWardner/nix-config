@@ -15,7 +15,7 @@ moving the shell somewhere else.
 <table>
   <tr>
     <td width="33%" align="center"><img src="shell/icons/quickshell.svg" width="56" alt="Quickshell"><br><b>The shell</b><br><sub>QML on <a href="https://quickshell.org">Quickshell</a></sub></td>
-    <td width="33%" align="center"><img src="shell/icons/ferris.svg" width="56" alt="Ferris, Rust's crab"><br><b>Three programs</b><br><sub>Rust, in <code>pkgs/</code></sub></td>
+    <td width="33%" align="center"><img src="../../dev-apps/ferris.svg" width="56" alt="Ferris, Rust's crab"><br><b>Three programs</b><br><sub>Rust, in <code>pkgs/</code></sub></td>
     <td width="33%" align="center"><img src="shell/icons/hyprland.svg" width="56" alt="Hyprland"><br><b>The compositor</b><br><sub>Hyprland, configured in Lua</sub></td>
   </tr>
   <tr>

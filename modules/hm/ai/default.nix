@@ -12,4 +12,14 @@
     mutableSettings = true;
     context = ./CLAUDE.md;
   };
+
+  # In the battery page's lists, and on its notifications (it sends them
+  # through the terminal)
+  config.modules.islands.apps = [
+    {
+      command = "^claude$";
+      name = "Claude Code";
+      icon = ./claude.svg;
+    }
+  ];
 }

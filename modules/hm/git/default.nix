@@ -17,6 +17,15 @@ in
     };
   };
   config = mkIf cfg.enable {
+    # With the helpers it runs ("git-remote-http"), in the battery page's lists
+    modules.islands.apps = [
+      {
+        command = "^git(-.*)?$";
+        name = "Git";
+        icon = ./git.svg;
+      }
+    ];
+
     programs.git = {
       package = pkgs.gitFull;
       enable = true;
