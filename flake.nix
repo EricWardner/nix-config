@@ -43,6 +43,10 @@
       url = "github:zackb/tether";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    tiberius-nix = {
+      url = "git+https://code.grail.tiberius.com/grail/TiberiusNix.git";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     team-claude-skills = {
       url = "git+ssh://git@github.com/tiberius-grail/team-claude-skills";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -75,6 +79,7 @@
           # Tether from its own flake, for the system (programs.tether) and
           # the home's services (modules/hm/tether) alike
           inputs.tether.overlays.default
+          inputs.tiberius-nix.overlays.default
           self.overlays.default
         ];
       };
