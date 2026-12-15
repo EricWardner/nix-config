@@ -52,11 +52,6 @@ in
         dir = "Default";
         keywords = "work;tiberius";
       };
-      chrome-personal = {
-        label = "Personal";
-        dir = "Profile 1";
-        keywords = "personal;gmail;home";
-      };
     };
   };
   home.packages = with pkgs; [
