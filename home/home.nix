@@ -46,13 +46,6 @@ in
     ai.gitnexus.enable = true;
     ai.team-skills.enable = true;
     editors.vscode.enable = true;
-    chrome.profiles = {
-      chrome-work = {
-        label = "Work";
-        dir = "Default";
-        keywords = "work;tiberius";
-      };
-    };
   };
   home.packages = with pkgs; [
     socat
