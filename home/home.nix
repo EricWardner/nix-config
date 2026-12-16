@@ -72,7 +72,9 @@ in
 
   home.sessionVariables = {
     EDITOR = "vim";
-    SOPS_AGE_SSH_PRIVATE_KEY_FILE = "$HOME/.ssh/id_ed25519_sops";
+    SOPS_AGE_SSH_PRIVATE_KEY_FILE = "$HOME/.ssh/id_ed25519";
+    # TiberiusNix lists ssh-to-age recipients, which the SSH key alone can't open
+    SOPS_AGE_KEY_CMD = "${pkgs.ssh-to-age}/bin/ssh-to-age -private-key -i $HOME/.ssh/id_ed25519";
   };
   gtk = {
     enable = true;
