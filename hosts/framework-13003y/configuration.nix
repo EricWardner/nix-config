@@ -21,8 +21,6 @@
     cmmc.autoUpgrade.flake = "github:${user.personal.githubUsername}/nix-config#framework-13003y";
     endpointVerification.browsers = [ "chrome" ];
   };
-  # TiberiusNix starts Trayscale with the session, before there is a tray
-  systemd.user.services.trayscale.after = [ "tray.target" ];
   # sops decrypts the TiberiusNix secrets with the host key; sshd stays off
   services.openssh.generateHostKeys = true;
   services.fwupd.enable = true;
