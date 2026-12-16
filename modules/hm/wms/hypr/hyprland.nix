@@ -181,6 +181,9 @@ in
           "systemctl --user stop hyprland-session.target"
           "systemctl --user start hyprland-session.target"
           "systemctl --user restart xdg-desktop-portal.service"
+          # Returns once the tray is up: an app started before it (Slack)
+          # never shows its icon
+          "systemctl --user start tray.target || true"
           # Slack started before the Wi-Fi connected stays broken after the
           # network comes up, so the apps wait for a connection (offline,
           # they start after 30s anyway).

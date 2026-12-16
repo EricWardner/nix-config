@@ -144,6 +144,14 @@ let
       exec /run/current-system/sw/bin/below replay -t "$(${lib.getExe islandsUsage} peak "$from" "$to" "$@")"
     fi
   '';
+  # Gives up after 15 s and never fails: a failing ExecStartPost stops the shell
+  trayReady = pkgs.writeShellScript "islands-tray-ready" ''
+    for _ in $(${pkgs.coreutils}/bin/seq 150); do
+      ${pkgs.systemd}/bin/busctl --user status org.kde.StatusNotifierWatcher >/dev/null 2>&1 && exit 0
+      ${pkgs.coreutils}/bin/sleep 0.1
+    done
+    exit 0
+  '';
 in
 {
   # The islands desktop shell (Quickshell): the bar, the islands that grow
@@ -406,6 +414,9 @@ in
         # The job island watches this for the shells' files (shell/Jobs.qml)
         ExecStartPre = "${pkgs.coreutils}/bin/mkdir -p %t/islands/jobs";
         ExecStart = "${pkgs.quickshell}/bin/qs -c islands";
+        # Started once the tray is on the bus, which is what tray.target
+        # below stands for
+        ExecStartPost = "${trayReady}";
         Environment = [
           "QS_DISABLE_CRASH_HANDLER=1"
           # Apps' and notifications' icons, from the GTK apps' theme
@@ -417,6 +428,21 @@ in
         ];
         Restart = "always";
         RestartSec = 1;
+      };
+      Install.WantedBy = [ cfg.sessionTarget ];
+    };
+
+    # "The tray is up." Anything with a tray icon starts After=tray.target:
+    # an app that finds no tray at start never shows one. Naming the session
+    # target here keeps systemd from ordering that target after this one.
+    systemd.user.targets.tray = {
+      Unit = {
+        Wants = [ "islands.service" ];
+        After = [
+          cfg.sessionTarget
+          "islands.service"
+        ];
+        PartOf = [ cfg.sessionTarget ];
       };
       Install.WantedBy = [ cfg.sessionTarget ];
     };

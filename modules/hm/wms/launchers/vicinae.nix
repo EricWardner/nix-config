@@ -433,6 +433,9 @@ in
   # target, the colours from the islands theme above.
   stylix.targets.vicinae.colors.enable = false;
 
+  # vicinae takes over the tray when it finds none: the shell's comes first
+  systemd.user.services.vicinae.Unit.After = [ "tray.target" ];
+
   programs.vicinae = {
     enable = true;
     # Changes made in vicinae's settings window persist; the settings below
