@@ -814,11 +814,11 @@
         "sops-nix": "sops-nix"
       },
       "locked": {
-        "lastModified": 1797445327,
-        "narHash": "sha256-VfGfMQ0iLvlnu/SZGQbKhIpb8AihyQL4Gb3dJVHk4Vg=",
+        "lastModified": 1797449365,
+        "narHash": "sha256-s7aOjc0SLJEvVQCEBOrQctnHc7xZCk2MhmAd1tjeFBE=",
         "ref": "refs/heads/main",
-        "rev": "131ddbe16f644b01bcd45dc188e49237fa6d36e3",
-        "revCount": 104,
+        "rev": "e7ef0f7aa5066cec9074405ff92440c5201e2ee0",
+        "revCount": 105,
         "type": "git",
         "url": "https://code.grail.tiberius.com/grail/TiberiusNix.git"
       },
