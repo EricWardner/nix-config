@@ -9,7 +9,7 @@ hyprland_bin=${HYPRLAND_BIN:-Hyprland}
 
 profiles=("$@")
 if ((${#profiles[@]} == 0)); then
-  profiles=(ewardner@framework)
+  profiles=(ewardner@framework-13003y)
 fi
 
 for profile in "${profiles[@]}"; do

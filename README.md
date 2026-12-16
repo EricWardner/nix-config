@@ -327,8 +327,8 @@ The system and the home are built separately (Home Manager is standalone),
 so most changes need only one of the two.
 
 ```sh
-nh os switch . -H framework              # system    (alias: rb)
-nh home switch . -c ewardner@framework   # home      (alias: rbh)
+nh os switch . -H framework-13003y              # system    (alias: rb)
+nh home switch . -c ewardner@framework-13003y   # home      (alias: rbh)
 ```
 
 ### Update inputs
@@ -356,7 +356,7 @@ pre-commit hooks.
 ```
 flake.nix                  # inputs, the `user` block, hosts, packages
 ├── hosts/
-│   ├── framework/         # the laptop
+│   ├── framework-13003y/  # the laptop
 │   │   ├── configuration.nix
 │   │   ├── disks.nix            # disko: LUKS, btrfs subvolumes, swapfile
 │   │   ├── hardware-configuration.nix
@@ -385,13 +385,13 @@ nix build .#bar-tools   # also: islands-agent, capture-preview
 
 1. Create `hosts/<hostname>/` with `configuration.nix` (importing
    `../../modules/nixos`), `disks.nix` and `home-overrides.nix`. Copying
-   `hosts/framework` is the quickest start. The installer writes
+   `hosts/framework-13003y` is the quickest start. The installer writes
    `hardware-configuration.nix`.
 2. In `flake.nix`, add the host and its nixos-hardware modules to `hosts`:
 
    ```nix
    hosts = {
-     framework = { ... };
+     framework-13003y = { ... };
      <hostname> = {
        hardwareModules = [ nixos-hardware.nixosModules.<model> ];
      };
@@ -425,8 +425,8 @@ you want installed.
 Boot the stick and get online (`nmtui` for Wi-Fi), then:
 
 ```sh
-sudo run-install framework              # the host, as named in flake.nix
-sudo run-install framework /dev/sda     # or onto a disk other than /dev/nvme0n1
+sudo run-install framework-13003y              # the host, as named in flake.nix
+sudo run-install framework-13003y /dev/sda     # or onto a disk other than /dev/nvme0n1
 ```
 
 It asks before erasing the disk, then:

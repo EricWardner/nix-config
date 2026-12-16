@@ -5,7 +5,7 @@
     ./disks.nix
     ../../modules/nixos
   ];
-  networking.hostName = "framework";
+  networking.hostName = "framework-13003y";
   modules = {
     peripherals.enable = true;
   };

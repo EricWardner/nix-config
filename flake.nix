@@ -166,7 +166,7 @@
       nixosConfigurations =
         let
           hosts = {
-            framework = {
+            framework-13003y = {
               hardwareModules = [
                 nixos-hardware.nixosModules.framework-amd-ai-300-series
               ];
@@ -220,7 +220,7 @@
             };
         in
         {
-          "${user.username}@framework" = mkHome "framework";
+          "${user.username}@framework-13003y" = mkHome "framework-13003y";
         };
     };
 }

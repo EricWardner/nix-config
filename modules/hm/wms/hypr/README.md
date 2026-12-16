@@ -64,7 +64,7 @@ From the repository root:
 ```sh
 bash scripts/check-hyprland.sh
 # Or check one home profile:
-bash scripts/check-hyprland.sh ewardner@framework
+bash scripts/check-hyprland.sh ewardner@framework-13003y
 ```
 
 This evaluates the Home Manager files into a temporary directory and runs the
@@ -78,7 +78,7 @@ see them:
 
 ```sh
 git add modules/hm/wms/hypr/lua
-nh home switch . -c ewardner@framework
+nh home switch . -c ewardner@framework-13003y
 ```
 
 Log out and back in for the first migration. The running compositor was launched
