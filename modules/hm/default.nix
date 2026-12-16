@@ -11,7 +11,6 @@
     ./dev-apps
     ./git
     ./yubikey
-    ./tether.nix
     ./editors
     ./shells
     ./terminals

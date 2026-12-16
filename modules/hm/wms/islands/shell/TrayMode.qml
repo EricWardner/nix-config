@@ -35,12 +35,6 @@ IslandMode {
 				id: icon
 
 				required property SystemTrayItem modelData
-				// Tether's, the linked iPhone: a phone in the bar's own glyphs
-				// for its logo. Tether says how things are by its icon's name,
-				// so the phone is dim while the iPhone is away and has a dot
-				// while there are messages unread.
-				readonly property bool phone: modelData.id === "tether"
-				readonly property string named: String(modelData.icon)
 
 				implicitWidth: 16
 				implicitHeight: 16
@@ -48,31 +42,8 @@ IslandMode {
 
 				IconImage {
 					anchors.fill: parent
-					visible: !icon.phone
 					implicitSize: 16
-					source: icon.phone ? "" : icon.modelData.icon
-				}
-
-				BarText {
-					anchors.centerIn: parent
-					visible: icon.phone
-					text: Glyphs.iphone
-					opacity: icon.named.includes("tether-offline") ? 0.4 : 1
-				}
-
-				// A dark ring cuts the dot out of the phone's corner, the way
-				// Slack's own tray icon draws its dot, and keeps it readable
-				// on any wallpaper
-				Rectangle {
-					visible: icon.phone && icon.named.includes("tether-unread")
-					x: parent.width - 7
-					y: -3
-					width: 10
-					height: 10
-					radius: 5
-					color: Theme.imessage
-					border.width: 1.5
-					border.color: Theme.bg
+					source: icon.modelData.icon
 				}
 
 				MouseArea {

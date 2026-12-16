@@ -38,11 +38,6 @@
       url = "github:nix-community/nix-index-database";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # Tether's own flake: its package and NixOS module, ahead of nixpkgs
-    tether = {
-      url = "github:zackb/tether";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     tiberius-nix = {
       url = "git+https://code.grail.tiberius.com/grail/TiberiusNix.git";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -76,9 +71,6 @@
           (_: _: {
             inherit (llm-agents.packages.${system}) claude-code claude-desktop gitnexus;
           })
-          # Tether from its own flake, for the system (programs.tether) and
-          # the home's services (modules/hm/tether) alike
-          inputs.tether.overlays.default
           inputs.tiberius-nix.overlays.default
           self.overlays.default
         ];

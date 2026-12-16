@@ -15,20 +15,9 @@
   services.power-profiles-daemon.enable = true;
   # stable virtual keyboard for push-to-talk (see modules/nixos/peripherals)
   modules.peripherals.keyd.enable = true;
-  # an iPhone, linked: messages and notifications over Bluetooth, and the
-  # clipboard, files and links on networks trusted with
-  # `tether --trust-network`
-  programs.tether = {
-    enable = true;
-    bluetooth.enable = true;
-    wifi.enable = true;
-    wifi.openFirewall = true;
-  };
   tiberius = {
     hostName = "framework-13003y";
     tailscale.operatorUser = user.username;
-    # Exception to CMMC AC.L2-3.1.16: Tether and the headphones need Bluetooth
-    cmmc.bluetooth.disable = false;
     cmmc.autoUpgrade.flake = "github:${user.personal.githubUsername}/nix-config#framework-13003y";
     endpointVerification.browsers = [ "chrome" ];
   };

@@ -44,8 +44,7 @@ Singleton {
 	}
 
 	// The app a notification is passed on for, where its sender says (KDE's
-	// hint): Tether sends everything a linked iPhone shows under the phone
-	// app's name, "Messages" or "Gmail"
+	// hint)
 	function shownAs(n: Notification): string {
 		return String(n?.hints?.["x-kde-display-appname"] ?? "");
 	}

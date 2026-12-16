@@ -595,7 +595,6 @@
         "pre-commit-hooks": "pre-commit-hooks",
         "stylix": "stylix",
         "team-claude-skills": "team-claude-skills",
-        "tether": "tether",
         "tiberius-nix": "tiberius-nix",
         "treefmt-nix": "treefmt-nix_2"
       }
@@ -804,26 +803,6 @@
       "original": {
         "type": "git",
         "url": "ssh://git@github.com/tiberius-grail/team-claude-skills"
-      }
-    },
-    "tether": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1797283212,
-        "narHash": "sha256-/pqIH/6jTvZp5d+7uGzPGmVKDlpxgR9t7Lh6P40v5WI=",
-        "owner": "zackb",
-        "repo": "tether",
-        "rev": "42f9c4416473f8530e81a5936fb1df7f029b7679",
-        "type": "github"
-      },
-      "original": {
-        "owner": "zackb",
-        "repo": "tether",
-        "type": "github"
       }
     },
     "tiberius-nix": {

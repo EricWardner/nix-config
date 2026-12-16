@@ -131,8 +131,7 @@ in
           "application/pdf"
         ];
       };
-      # mailto: links compose in Gmail. Launched bare (as tether's "Open in"
-      # notification button does), it opens the inbox.
+      # mailto: links compose in Gmail. Launched bare, it opens the inbox.
       gmail = {
         name = "Gmail";
         noDisplay = true;

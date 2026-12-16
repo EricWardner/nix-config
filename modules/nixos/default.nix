@@ -16,7 +16,6 @@ in
 {
   imports = [
     ./packages.nix
-    ./tether.nix
     ./wms
     ./peripherals
     ./users
@@ -124,7 +123,8 @@ in
 
     hardware = {
       bluetooth = {
-        enable = true;
+        # off on hosts whose compliance baseline forbids it (tiberius.cmmc)
+        enable = lib.mkDefault true;
         powerOnBoot = true;
         settings = {
           General = {
@@ -225,7 +225,7 @@ in
           size = 4 * 1024 * 1024 * 1024;
         };
       };
-      blueman.enable = true;
+      blueman.enable = config.hardware.bluetooth.enable;
       pcscd.enable = true;
       gnome.gnome-keyring.enable = true;
       # The keyring is for passwords only, with its SSH agent off: ssh and git

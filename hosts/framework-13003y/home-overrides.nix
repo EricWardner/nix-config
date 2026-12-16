@@ -1,7 +1,5 @@
 {
   modules = {
-    # The phone link the system has (programs.tether in configuration.nix)
-    tether.enable = true;
     themes.wallpaper = ../../modules/stylix/assets/walls/AI_UKRAINE.png;
     hyprland.monitors = [
       {
