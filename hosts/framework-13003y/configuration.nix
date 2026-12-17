@@ -1,4 +1,10 @@
-{ inputs, user, ... }:
+{
+  inputs,
+  lib,
+  pkgs,
+  user,
+  ...
+}:
 {
   imports = [
     ./hardware-configuration.nix
@@ -21,6 +27,15 @@
     cmmc.autoUpgrade.flake = "github:${user.personal.githubUsername}/nix-config#framework-13003y";
     endpointVerification.browsers = [ "chrome" ];
   };
+  # Trayscale registers its tray icon once and loses it when the bar restarts
+  systemd.user.services.trayscale = {
+    partOf = [ "islands.service" ];
+    after = [ "islands.service" ];
+  };
+  warnings = lib.optional (lib.versionOlder "0.21.0" pkgs.trayscale.version) ''
+    Trayscale ${pkgs.trayscale.version} re-registers its tray icon by itself:
+    drop the systemd.user.services.trayscale workaround and this warning.
+  '';
   # sops decrypts the TiberiusNix secrets with the host key; sshd stays off
   services.openssh.generateHostKeys = true;
   services.fwupd.enable = true;
