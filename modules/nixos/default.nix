@@ -201,7 +201,11 @@ in
       gvfs.enable = true;
       udisks2.enable = true;
       tumbler.enable = true;
-      printing.enable = true;
+      printing = {
+        enable = true;
+        # The Brother HL-2280DW predates driverless printing (it takes PCL only)
+        drivers = [ pkgs.brlaser ];
+      };
       # mDNS, so CUPS can find network printers and resolve their .local names
       avahi = {
         enable = true;
