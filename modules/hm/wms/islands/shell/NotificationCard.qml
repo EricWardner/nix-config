@@ -17,14 +17,14 @@ Item {
 	property string time: ""
 
 	readonly property Notification n: notification
-	// Claude Code notifies through Ghostty under its own title: shown as its
-	// own app, with its message as the title
-	readonly property bool claude: n?.summary === "Claude Code"
+	// Claude Code's (Inbox.claudeSession) is shown as its own app, titled
+	// with its session's name, or with its message where it has none
+	readonly property var session: Inbox.claudeSession(n)
 	readonly property bool yubikey: Inbox.isYubiKey(n)
 	readonly property bool low: n?.urgency === NotificationUrgency.Low
 	readonly property string label: Inbox.appName(n)
-	readonly property string title: claude ? n?.body ?? "" : n?.summary ?? ""
-	readonly property string body: claude || yubikey ? "" : n?.body ?? ""
+	readonly property string title: session === null ? n?.summary ?? "" : session || n?.body || ""
+	readonly property string body: session === "" || yubikey ? "" : n?.body ?? ""
 	readonly property var actions: n ? Array.from(n.actions).filter(a => a.identifier !== "default") : []
 	// An icon of our own for it, else its image, else its app's icon (Ghostty
 	// sends its icon's name as the image)

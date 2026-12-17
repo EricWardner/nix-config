@@ -49,12 +49,19 @@ Singleton {
 		return String(n?.hints?.["x-kde-display-appname"] ?? "");
 	}
 
-	// The app a notification is from. Claude Code notifies through Ghostty
-	// under its own title, and Ghostty sends no app name.
+	// Claude Code notifies through Ghostty, titled "Claude Code" or
+	// "Claude Code · " and its session's name: that name ("" without one),
+	// or null for any other notification
+	function claudeSession(n: Notification): var {
+		const titled = /^Claude Code(?: · (.*))?$/.exec(n?.summary ?? "");
+		return titled ? titled[1] ?? "" : null;
+	}
+
+	// The app a notification is from; Ghostty sends no app name
 	function appName(n: Notification): string {
 		if (!n)
 			return "";
-		if (n.summary === "Claude Code")
+		if (claudeSession(n) !== null)
 			return "Claude Code";
 		if (isYubiKey(n))
 			return "YubiKey";
@@ -77,10 +84,10 @@ Singleton {
 	}
 
 	// An icon of our own for a notification, over whatever it sends: that of
-	// the app (Host.apps) its summary names, as Claude Code's does (it
-	// notifies through Ghostty). "" for any other.
+	// the app (Host.apps) it is from, as Claude Code's through Ghostty is.
+	// "" for any other.
 	function ownIcon(n: Notification): string {
-		return iconSource(Host.apps.find(app => app.icon !== null && app.name === n?.summary)?.icon ?? "");
+		return iconSource(Host.apps.find(app => app.icon !== null && app.name === appName(n))?.icon ?? "");
 	}
 
 	// The app's icon, never the notification's own image
