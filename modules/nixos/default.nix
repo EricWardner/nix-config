@@ -202,6 +202,11 @@ in
       udisks2.enable = true;
       tumbler.enable = true;
       printing.enable = true;
+      # mDNS, so CUPS can find network printers and resolve their .local names
+      avahi = {
+        enable = true;
+        nssmdns4 = true;
+      };
       # Monthly checksum pass over the disk, an early warning of a failing
       # SSD (metadata is DUP, so its errors get repaired; data is single,
       # so data errors are only reported). "/" alone: the other mounts are
