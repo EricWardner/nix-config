@@ -2,6 +2,7 @@
   config,
   pkgs,
   lib,
+  inputs,
   ...
 }:
 {
@@ -60,11 +61,13 @@
       # all dated 1970), so a font change didn't show until fc-cache -f.
       enable = true;
 
-      # The icon fonts: Nerd Font icons in text come from Symbols Nerd Font.
-      # - Symbols Nerd Font goes straight after the UI font, ahead of
-      #   Cascadia Code NF, whose icons are sized for a terminal cell and came
-      #   out far smaller in the bar.
-      # - They have only a Regular face, so in bold GTK text (waybar's
+      # The icon fonts: SF Symbols (the islands bar's status icons) ship
+      # only inside SF Pro, and Nerd Font icons in text come from Symbols
+      # Nerd Font.
+      # - Both go straight after the UI font, ahead of Cascadia Code NF,
+      #   whose icons are sized for a terminal cell and came out far smaller
+      #   in the bar.
+      # - The Nerd fonts have only a Regular face, so in bold GTK text (waybar's
       #   workspace labels were) fontconfig fakes bold by thickening their
       #   outlines. Qt fakes its own bold and ignores this, so the islands
       #   bar sets the icons apart in the regular weight. 90-synthetic.conf
@@ -79,7 +82,7 @@
           <fontconfig>
             <match target="pattern">
               <test name="family"><string>${config.stylix.fonts.sansSerif.name}</string></test>
-              <edit name="family" mode="append" binding="strong"><string>Symbols Nerd Font</string></edit>
+              <edit name="family" mode="append" binding="strong"><string>SF Pro Text</string><string>Symbols Nerd Font</string></edit>
             </match>
           ${
             lib.concatMapStrings
@@ -189,6 +192,8 @@
         # Fonts: Nerd Font icons for text in any font (fonts.fontconfig
         # above), and Ghostty's font-codepoint-map
         nerd-fonts.symbols-only
+        # SF Symbols, for the islands bar's icons (fonts.fontconfig above)
+        inputs.apple-fonts.packages.${pkgs.stdenv.hostPlatform.system}.sf-pro
 
         # Chat
         slack

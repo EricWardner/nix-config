@@ -54,12 +54,11 @@ Item {
 		// bearings
 		spacing: Theme.fontSize / 2
 
-		// Bold, as waybar's workspace buttons were
 		BarText {
 			id: nameText
 
 			text: root.name
-			font.weight: Font.Bold
+			font.weight: Font.DemiBold
 		}
 
 		Repeater {

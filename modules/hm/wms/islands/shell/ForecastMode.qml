@@ -119,7 +119,6 @@ IslandMode {
 				opacity: root.nowAway ? 0 : 1
 				text: root.now ? Weather.deg(root.now.temp) : ""
 				color: root.ink(0.08)
-				font.family: "SF Pro Display"
 				font.pixelSize: 46
 				font.weight: Font.Light
 				font.features: {

@@ -53,7 +53,6 @@ PanelWindow {
 		BarText {
 			anchors.horizontalCenter: parent.horizontalCenter
 			text: Qt.formatTime(clock.date, "h:mm")
-			font.family: "SF Pro Display"
 			font.pixelSize: 196
 			font.weight: Font.ExtraLight
 			font.letterSpacing: -6
