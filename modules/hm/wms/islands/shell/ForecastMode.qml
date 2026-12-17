@@ -59,6 +59,12 @@ IslandMode {
 		return light(part) ? Theme.inkBlue : "#bcd0ff";
 	}
 
+	// Plain text: dark strokes on a bright sky look thinner than white ones
+	// on a dark one, so they are a weight up
+	function weight(part: real): int {
+		return light(part) ? Font.Medium : Font.Normal;
+	}
+
 	priority: 40
 	cornerRadius: 24
 	islandWidth: 392
@@ -142,6 +148,7 @@ IslandMode {
 					text: root.now && root.today ? "Feels " + Weather.deg(root.now.feels) + " · H " + Weather.deg(root.today.high) + " L " + Weather.deg(root.today.low) : ""
 					color: root.dim(0.08)
 					font.pixelSize: 13
+					font.weight: root.weight(0.08)
 				}
 			}
 		}
@@ -151,6 +158,7 @@ IslandMode {
 			text: Weather.summary
 			color: root.ink(0.18)
 			font.pixelSize: 13
+			font.weight: root.weight(0.18)
 			wrapMode: Text.Wrap
 		}
 
@@ -187,7 +195,7 @@ IslandMode {
 							text: hour.modelData.label
 							color: root.dim(0.3)
 							font.pixelSize: 12
-							font.weight: hour.index === 0 ? Font.DemiBold : Font.Normal
+							font.weight: hour.index === 0 ? Font.DemiBold : root.weight(0.3)
 						}
 
 						WeatherIcon {
@@ -203,6 +211,7 @@ IslandMode {
 							text: Weather.deg(hour.modelData.temp)
 							color: root.ink(0.3)
 							font.pixelSize: 14
+							font.weight: root.weight(0.3)
 							font.features: {
 								"tnum": 1
 							}
@@ -304,6 +313,7 @@ IslandMode {
 						text: root.sky ? "in " + (minutes >= 60 ? Math.floor(minutes / 60) + "h " + minutes % 60 + "m" : minutes + "m") : ""
 						color: root.dim(0.52)
 						font.pixelSize: 12
+						font.weight: root.weight(0.52)
 					}
 				}
 			}
@@ -352,6 +362,7 @@ IslandMode {
 						text: modelData.name
 						color: sun.inked
 						font.pixelSize: 11
+						font.weight: root.weight(0.6)
 					}
 				}
 
@@ -464,7 +475,7 @@ IslandMode {
 						text: modelData.text
 						color: sun.inked
 						font.pixelSize: 11
-						font.weight: modelData.next ? Font.DemiBold : Font.Normal
+						font.weight: modelData.next ? Font.DemiBold : root.weight(0.6)
 						font.features: {
 							"tnum": 1
 						}
@@ -530,6 +541,7 @@ IslandMode {
 						text: Weather.deg(day.modelData.low)
 						color: root.dim(0.85)
 						font.pixelSize: 14
+						font.weight: root.weight(0.85)
 						font.features: {
 							"tnum": 1
 						}
@@ -560,6 +572,7 @@ IslandMode {
 						text: Weather.deg(day.modelData.high)
 						color: root.ink(0.85)
 						font.pixelSize: 14
+						font.weight: root.weight(0.85)
 						font.features: {
 							"tnum": 1
 						}
@@ -572,6 +585,7 @@ IslandMode {
 			text: [Weather.place, "updated " + Weather.updated, "Open-Meteo"].filter(part => part).join(" · ")
 			color: root.dim(0.97)
 			font.pixelSize: 11
+			font.weight: root.weight(0.97)
 		}
 	}
 }
