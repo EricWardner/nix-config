@@ -160,6 +160,7 @@ in
       zsh.enable = true;
       ssh.startAgent = false;
       seahorse.enable = true;
+      system-config-printer.enable = true;
       nh = {
         enable = true;
         clean.enable = true;
@@ -206,6 +207,7 @@ in
         # The Brother HL-2280DW predates driverless printing (it takes PCL only)
         drivers = [ pkgs.brlaser ];
       };
+      system-config-printer.enable = true;
       # mDNS, so CUPS can find network printers and resolve their .local names
       avahi = {
         enable = true;
