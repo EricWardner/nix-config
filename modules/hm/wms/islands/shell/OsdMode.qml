@@ -24,8 +24,8 @@ IslandMode {
 				if (Osd.kind === "brightness")
 					return Osd.level < 0.5 ? Glyphs.sunMin : Glyphs.sunMax;
 				if (Osd.muted || Osd.level === 0)
-					return Glyphs.speakerSlash;
-				return Osd.level < 0.34 ? Glyphs.speakerWave1 : Osd.level < 0.67 ? Glyphs.speakerWave2 : Glyphs.speakerWave3;
+					return Glyphs.speakerMute;
+				return Osd.level < 0.34 ? Glyphs.speakerLow : Osd.level < 0.67 ? Glyphs.speakerMedium : Glyphs.speakerHigh;
 			}
 		}
 

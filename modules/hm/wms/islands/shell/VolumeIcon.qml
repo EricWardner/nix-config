@@ -15,9 +15,9 @@ BarIcon {
 
 	signal openSound
 
-	glyphs: [Glyphs.speakerSlash, Glyphs.speakerWave1, Glyphs.speakerWave2, Glyphs.speakerWave3]
+	glyphs: [Glyphs.speakerMute, Glyphs.speakerLow, Glyphs.speakerMedium, Glyphs.speakerHigh]
 	fromLeft: true
-	glyph: muted || volume === 0 ? Glyphs.speakerSlash : volume < 0.34 ? Glyphs.speakerWave1 : volume < 0.67 ? Glyphs.speakerWave2 : Glyphs.speakerWave3
+	glyph: muted || volume === 0 ? Glyphs.speakerMute : volume < 0.34 ? Glyphs.speakerLow : volume < 0.67 ? Glyphs.speakerMedium : Glyphs.speakerHigh
 	tint: muted ? Theme.dim : Theme.fg
 
 	onClicked: mouse => {

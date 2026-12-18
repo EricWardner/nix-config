@@ -1,6 +1,6 @@
 import QtQuick
 
-// A status icon on the bare bar: an SF Symbol, then an optional number in
+// A status icon on the bare bar: a glyph, then an optional number in
 // the smaller size. It's as wide as its glyph's ink, so the row's spacing is
 // the gap the eye sees between icons of any width. A state is shown by
 // colouring the icon (and number), never by a box behind it; `live` adds

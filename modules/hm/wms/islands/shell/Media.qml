@@ -12,8 +12,7 @@ Singleton {
 	readonly property var players: Array.from(Mpris.players.values).filter(p => p.trackTitle !== "" && p.trackArtist !== "")
 	readonly property MprisPlayer player: players.find(p => p.isPlaying) ?? players[0] ?? null
 
-	// Material Design icons from the Nerd Font fallback: SF Symbols' media
-	// controls aren't among the code points found so far
+	// Material Design icons from the Nerd Font fallback
 	readonly property string previousGlyph: String.fromCodePoint(0xF04AE)
 	readonly property string playGlyph: String.fromCodePoint(0xF040A)
 	readonly property string pauseGlyph: String.fromCodePoint(0xF03E4)

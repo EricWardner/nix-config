@@ -6,6 +6,8 @@ final: _prev: {
   bar-tools = final.callPackage ./bar-tools { };
   # A finished recording's or screenshot's preview window
   capture-preview = final.callPackage ./capture-preview { };
+  # The islands shell's status icons, as a font
+  fluent-symbols = final.callPackage ./fluent-symbols { };
   # NetworkManager's secret agent, BlueZ's pairing agent and gnome-keyring's
   # prompter, for the islands shell
   islands-agent = final.callPackage ./islands-agent { };

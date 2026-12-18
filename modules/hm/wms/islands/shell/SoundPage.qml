@@ -84,7 +84,7 @@ Column {
 	Devices {
 		width: parent.width
 		title: "Output"
-		glyph: Glyphs.speakerWave2
+		glyph: Glyphs.speakerMedium
 		current: root.sink
 		devices: root.devices.filter(n => n.isSink)
 		dimmed: root.sink?.audio?.muted ?? false

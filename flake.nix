@@ -18,10 +18,6 @@
       url = "github:nix-community/stylix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    apple-fonts = {
-      url = "github:Lyndeno/apple-fonts.nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     disko = {
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -128,6 +124,7 @@
           bar-tools
           islands-agent
           capture-preview
+          fluent-symbols
           ;
         # The installer image: `nix build .#iso` (hosts/iso)
         iso = self.nixosConfigurations.iso.config.system.build.isoImage;

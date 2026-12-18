@@ -2,7 +2,6 @@
   config,
   pkgs,
   lib,
-  inputs,
   ...
 }:
 {
@@ -61,9 +60,8 @@
       # all dated 1970), so a font change didn't show until fc-cache -f.
       enable = true;
 
-      # The icon fonts: SF Symbols (the islands bar's status icons) ship
-      # only inside SF Pro, and Nerd Font icons in text come from Symbols
-      # Nerd Font.
+      # The icon fonts: the islands bar's status icons are Fluent Symbols,
+      # and Nerd Font icons in text come from Symbols Nerd Font.
       # - Both go straight after the UI font, ahead of Cascadia Code NF,
       #   whose icons are sized for a terminal cell and came out far smaller
       #   in the bar.
@@ -82,7 +80,7 @@
           <fontconfig>
             <match target="pattern">
               <test name="family"><string>${config.stylix.fonts.sansSerif.name}</string></test>
-              <edit name="family" mode="append" binding="strong"><string>SF Pro Text</string><string>Symbols Nerd Font</string></edit>
+              <edit name="family" mode="append" binding="strong"><string>Fluent Symbols</string><string>Symbols Nerd Font</string></edit>
             </match>
           ${
             lib.concatMapStrings
@@ -192,8 +190,8 @@
         # Fonts: Nerd Font icons for text in any font (fonts.fontconfig
         # above), and Ghostty's font-codepoint-map
         nerd-fonts.symbols-only
-        # SF Symbols, for the islands bar's icons (fonts.fontconfig above)
-        inputs.apple-fonts.packages.${pkgs.stdenv.hostPlatform.system}.sf-pro
+        # The islands bar's status icons (fonts.fontconfig above)
+        fluent-symbols
 
         # Chat
         slack
