@@ -12,14 +12,16 @@ from fontTools.svgLib import SVGPath
 glyphs_file, icons_dir, out = sys.argv[1:]
 
 UPM = 2000
-# The 20px drawings come out at their own size in the shell's 16px text
-# (1.25 em), centred on the middle of its capitals, with an eighth of an em
-# either side of the ink.
-SCALE = UPM * 1.25 / 20
+# The 20px drawings come out at 22px in the shell's 16px text (1.375 em):
+# at their own size the strokes are faint on the bar. They are centred on
+# the middle of its capitals, with an eighth of an em either side of the ink.
+SCALE = UPM * 1.375 / 20
 CENTRE = round(UPM * 0.355)
 BEARING = UPM // 8
-ASCENT = CENTRE + round(10 * SCALE)
-DESCENT = round(10 * SCALE) - CENTRE
+# Inside the text font's own line (Geist: 1.005 em up, 0.295 em down), so an
+# icon never makes a line taller.
+ASCENT = CENTRE + UPM * 5 // 8
+DESCENT = UPM * 5 // 8 - CENTRE
 
 icons = {
     int(code, 16): icon
