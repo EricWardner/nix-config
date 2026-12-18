@@ -27,10 +27,13 @@
     cmmc.autoUpgrade.flake = "github:${user.personal.githubUsername}/nix-config#framework-13003y";
     endpointVerification.browsers = [ "chrome" ];
   };
-  # Trayscale registers its tray icon once and loses it when the bar restarts
+  # Trayscale registers its tray icon once and loses it when the bar restarts.
+  # A Home Manager switch stops the bar and then starts it: partOf passes on
+  # the stop, and only wantedBy brings Trayscale back with the start.
   systemd.user.services.trayscale = {
     partOf = [ "islands.service" ];
     after = [ "islands.service" ];
+    wantedBy = [ "islands.service" ];
   };
   warnings = lib.optional (lib.versionOlder "0.21.0" pkgs.trayscale.version) ''
     Trayscale ${pkgs.trayscale.version} re-registers its tray icon by itself:
