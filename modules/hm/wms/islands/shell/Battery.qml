@@ -25,7 +25,7 @@ Singleton {
 	// Losing charge with the charger in: one too weak for the load, or a
 	// hub not passing enough through
 	readonly property bool draining: plugged && device?.state === UPowerDeviceState.Discharging && rate >= 1 && level < 99
-	// Charging, or kept full: the bar's green bolt
+	// Charging, or kept full: the bar's battery is green
 	readonly property bool onPower: plugged && !draining
 	// Running down at 30% or less: the bar's icon turns yellow and shows the
 	// percentage

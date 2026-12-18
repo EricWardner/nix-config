@@ -2,12 +2,12 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// The battery: its level as an icon, or a bolt while it's charging or kept
-// full (draining with the charger in shows the level, in yellow). A left
-// click opens the control centre's battery page. A right click shows or
-// hides the percentage, kept across restarts of the shell. While the
-// battery is low (Battery.low) the percentage shows anyway; a right click
-// hides it until the battery is next low.
+// The battery: its level in tenths, green on power, with a bolt over it
+// while it's charging (draining with the charger in shows the level in
+// yellow). A left click opens the control centre's battery page. A right
+// click shows or hides the percentage, kept across restarts of the shell.
+// While the battery is low (Battery.low) the percentage shows anyway; a
+// right click hides it until the battery is next low.
 BarIcon {
 	id: root
 
@@ -18,8 +18,8 @@ BarIcon {
 	signal openBattery
 
 	visible: Battery.present
-	glyph: Battery.onPower ? Glyphs.batteryBolt : level < 13 ? Glyphs.battery0 : level < 38 ? Glyphs.battery25 : level < 63 ? Glyphs.battery50 : level < 88 ? Glyphs.battery75 : Glyphs.battery100
-	glyphs: [Glyphs.battery0, Glyphs.battery25, Glyphs.battery50, Glyphs.battery75, Glyphs.battery100, Glyphs.batteryBolt]
+	glyph: (Battery.charging ? Glyphs.batteryCharging : Glyphs.battery)[Math.round(level / 10)]
+	glyphs: [...Glyphs.battery, ...Glyphs.batteryCharging]
 	value: (Battery.low ? !hiddenWhileLow : showPercent) ? Math.round(level) + "%" : ""
 	// Green on power; yellow when low or draining on power, and red from 15%
 	tint: Battery.onPower ? Theme.green : level <= 15 ? Theme.red : Battery.low || Battery.draining ? Theme.yellow : Theme.fg

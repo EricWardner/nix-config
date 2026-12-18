@@ -11,12 +11,13 @@ Singleton {
 	readonly property string sunMin: String.fromCodePoint(0x100000)
 	readonly property string sunMax: String.fromCodePoint(0x100001)
 	readonly property string moonFill: String.fromCodePoint(0x100002)
-	readonly property string battery0: String.fromCodePoint(0x100003)
-	readonly property string battery25: String.fromCodePoint(0x100004)
-	readonly property string battery50: String.fromCodePoint(0x100005)
-	readonly property string battery75: String.fromCodePoint(0x100006)
-	readonly property string battery100: String.fromCodePoint(0x100007)
-	readonly property string batteryBolt: String.fromCodePoint(0x100008)
+	// The battery by tenths, empty to full, and the same with a bolt
+	readonly property var battery: Array.from({
+		length: 11
+	}, (_, tenths) => String.fromCodePoint(0x100100 + tenths))
+	readonly property var batteryCharging: Array.from({
+		length: 11
+	}, (_, tenths) => String.fromCodePoint(0x100110 + tenths))
 	readonly property string video: String.fromCodePoint(0x100009)
 	readonly property string videoSlash: String.fromCodePoint(0x10000A)
 	readonly property string mic: String.fromCodePoint(0x10000B)
