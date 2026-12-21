@@ -18,6 +18,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
 
   buildPhase = ''
     runHook preBuild
+    cp ${./icons}/*.svg icons/
     python3 ${./build.py} ${./glyphs.json} icons FluentSymbols.otf
     runHook postBuild
   '';
