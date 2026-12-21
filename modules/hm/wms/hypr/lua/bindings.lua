@@ -45,6 +45,7 @@ hl.bind(mod .. " + Print", dsp.exec_cmd(cmd.screenshotText))
 hl.bind(mod .. " + SHIFT + Print", dsp.exec_cmd(cmd.colorPicker))
 -- hypridle handles the lock request; spawning a second locker can race it.
 hl.bind(mod .. " + Escape", dsp.exec_cmd(cmd.lock))
+hl.bind(mod .. " + SHIFT + Escape", dsp.exec_cmd(cmd.away))
 
 for _, direction in ipairs({
 	{ keys = { "h", "LEFT" }, direction = "l", x = -60, y = 0 },

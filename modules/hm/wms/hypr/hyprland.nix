@@ -32,6 +32,7 @@ let
     # From the Chrome module, like the launcher's "Open Gather"
     gather = "gather";
     lock = "${pkgs.systemd}/bin/loginctl lock-session";
+    away = lib.getExe away;
     # The islands shell's capture overlay (wms/islands): Print to choose,
     # Shift+Print and Ctrl+Print to take the window or the screen at once
     screenshot = "${islands} capture open screenshot area";
@@ -64,6 +65,60 @@ let
     mediaNext = "${playerctl} next";
     mediaPlayPause = "${playerctl} play-pause";
     mediaPrevious = "${playerctl} previous";
+  };
+  # Lock with the screen off but never sleep, so jobs keep running while
+  # you're away. Idle isn't blocked, so a woken lock screen dims and goes
+  # off again. The block also refuses UPower's critical action, hence the
+  # flat-battery exit.
+  away = pkgs.writeShellApplication {
+    name = "away";
+    runtimeInputs = [
+      pkgs.procps
+      pkgs.systemd
+      pkgs.libnotify
+    ];
+    text = ''
+      if [ "''${1:-}" != hold ]; then
+        # Keep Awake blocks idle, which would keep a woken lock screen lit;
+        # it comes back on at the unlock
+        keepAwake=$(cat "$XDG_RUNTIME_DIR/islands/keep-awake" 2>/dev/null || echo off)
+        ${islands} keepawake set false || true
+        exec systemd-inhibit --what=sleep:handle-lid-switch:handle-power-key \
+          --who=Away --why="Locked with jobs running" --mode=block "$0" hold "$keepAwake"
+      fi
+
+      flat() {
+        for battery in /sys/class/power_supply/BAT*; do
+          [ "$(cat "$battery/status")" = Discharging ] && [ "$(cat "$battery/capacity")" -le 10 ] && return 0
+        done
+        return 1
+      }
+
+      loginctl lock-session
+      for _ in {1..50}; do
+        pidof -q hyprlock && break
+        sleep 0.1
+      done
+      # A black but unlocked screen would look locked to someone walking away
+      if ! pidof -q hyprlock; then
+        notify-send --app-name=Away --urgency=critical "Away didn't lock" "The screen locker didn't start, so the screen stays on."
+        exit 1
+      fi
+      sleep 1
+      hyprctl dispatch 'hl.dsp.dpms({ action = "off" })'
+
+      while pidof -q hyprlock; do
+        if flat; then
+          notify-send --app-name=Away "Away is off" "The battery ran low, so the laptop could sleep."
+          exit
+        fi
+        sleep 10
+      done
+
+      if [ "''${2:-}" = on ]; then
+        ${islands} keepawake set true || true
+      fi
+    '';
   };
   # nm-online returns before the kernel adds the IPv6 privacy (temporary)
   # address, about 2s later. That address change fails Slack's first page

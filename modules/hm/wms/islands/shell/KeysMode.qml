@@ -31,7 +31,8 @@ IslandMode {
 					[["Super", "Z"], "Keep Awake", "caffeine sleep idle"],
 					[["Super", "M"], "Mute the mic", "microphone"],
 					[["Super", "Shift", "M"], "Push-to-talk", "ptt mic microphone"],
-					[["Super", "Esc"], "Lock", "screen"]
+					[["Super", "Esc"], "Lock", "screen"],
+					[["Super", "Shift", "Esc"], "Away: lock, screen off, no sleep", "leave agents jobs keep awake"]
 				]]
 		],
 		[
