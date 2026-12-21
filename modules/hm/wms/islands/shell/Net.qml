@@ -20,13 +20,18 @@ Singleton {
 	readonly property bool wifiOn: Networking.wifiEnabled
 	// Online, but behind a login page or without a way out
 	readonly property bool limited: portal || Networking.connectivity === NetworkConnectivity.Limited
-	// Behind a login page (a captive portal), as at airports and hotels
-	readonly property bool portal: Networking.connectivity === NetworkConnectivity.Portal
+	// Behind a login page (a captive portal), as at airports and hotels.
+	// NetworkManager looks its check page up through the VPN's DNS, which a
+	// portal blocks, so it only sees "no internet": on an open network that
+	// counts as a portal too.
+	readonly property bool portal: Networking.connectivity === NetworkConnectivity.Portal || (current !== null && !secured(current) && [NetworkConnectivity.Limited, NetworkConnectivity.None].includes(Networking.connectivity))
 
-	// NetworkManager's own check page: plain HTTP, so the portal answers it
-	// with its login page, which is how NetworkManager spotted the portal
+	// TiberiusNix's login window is the only way past the VPN exit node,
+	// which carries nothing until the portal lets the tunnel through. Both
+	// open NetworkManager's plain-HTTP check page, which the portal answers
+	// with its login page.
 	function signIn() {
-		Desktop.launch(["xdg-open", "http://nmcheck.gnome.org/check_network_status.txt"]);
+		Desktop.launch(["sh", "-c", "command -v tiberius-portal-login >/dev/null && exec tiberius-portal-login || exec xdg-open http://nmcheck.gnome.org/check_network_status.txt"]);
 		recheck.left = 36;
 	}
 
