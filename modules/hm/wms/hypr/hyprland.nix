@@ -209,6 +209,8 @@ in
       enable = lib.mkDefault true;
       sessionTarget = "hyprland-session.target";
     };
+    # On PATH for the power menu's Away (islands shell/PowerList.qml)
+    home.packages = [ away ];
 
     # The same Rosé Pine cursor as stylix's XCursor theme (BreezeX-RosePine),
     # as a hyprcursor theme: Hyprland draws it from SVGs at each monitor's

@@ -57,6 +57,7 @@ Singleton {
 	readonly property string bluetoothOff: String.fromCodePoint(0xF00B2)
 	readonly property string ethernet: String.fromCodePoint(0xF0200)
 	readonly property string lock: String.fromCodePoint(0xF033E)
+	readonly property string lockClock: String.fromCodePoint(0xF097F)
 	readonly property string power: String.fromCodePoint(0xF0425)
 	readonly property string sleep: String.fromCodePoint(0xF0904)
 	readonly property string restart: String.fromCodePoint(0xF0709)

@@ -1,7 +1,8 @@
 import QtQuick
 
-// Lock, sleep, restart, shut down and log out, as rows: the power menu under
-// the launcher (PowerMenu) and the control centre's power page (PowerPage).
+// Lock, away (locked, screen off, still running), sleep, restart, shut down
+// and log out, as rows: the power menu under the launcher (PowerMenu) and
+// the control centre's power page (PowerPage).
 // A click does one and closes the panel; so do Up or Down and Enter, while
 // it has the keyboard.
 Column {
@@ -12,6 +13,11 @@ Column {
 			"glyph": Glyphs.lock,
 			"title": "Lock",
 			"command": ["loginctl", "lock-session"]
+		},
+		{
+			"glyph": Glyphs.lockClock,
+			"title": "Away",
+			"command": ["away"]
 		},
 		{
 			"glyph": Glyphs.sleep,
