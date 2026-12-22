@@ -40,11 +40,9 @@ Singleton {
 			return "running";
 		if (!job.ended)
 			return "none";
-		if (job.signal)
-			return "failed";
-		if (job.findings && job.code === job.findings.code)
+		if (job.findings && !job.signal && job.code === job.findings.code)
 			return "found";
-		return job.code === 0 ? "ok" : "failed";
+		return job.clean ? "ok" : "failed";
 	}
 
 	function markSeen(list: var) {

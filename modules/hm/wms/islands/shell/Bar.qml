@@ -228,6 +228,8 @@ PanelWindow {
 		y: centre.y
 		spacing: 8
 		opacity: Panels.shows("system", bar.modelData) ? 0 : 1
+		// Out of the blur and the clicks once faded: the panel may not cover it
+		visible: opacity > 0
 
 		Behavior on opacity {
 			NumberAnimation {
@@ -278,8 +280,7 @@ PanelWindow {
 		width: status.restWidth
 	}
 
-	// Gone while the control centre or the terminals' jobs are open: they
-	// grow over it, and it would show through the glass
+	// Gone while the control centre is open: it would show through the glass
 	TrayIsland {
 		id: tray
 
@@ -288,7 +289,7 @@ PanelWindow {
 		anchors.right: statusRest.left
 		anchors.rightMargin: 10
 		y: Theme.barTop + 2
-		opacity: Panels.shows("control", bar.modelData) || Panels.shows("jobs", bar.modelData) ? 0 : 1
+		opacity: Panels.shows("control", bar.modelData) ? 0 : 1
 
 		Behavior on opacity {
 			NumberAnimation {

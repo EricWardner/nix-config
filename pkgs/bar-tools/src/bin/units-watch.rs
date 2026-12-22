@@ -5,8 +5,10 @@
 //! One line of JSON, `{"units":[…]}`, with an object per unit in the order
 //! given: whether it's `loaded` and `running`; its last run's `started` and
 //! `ended` (Unix seconds, 0 for none since boot), and how it ended, by exit
-//! `code` or `signal`; its timer's `next` and `last` runs (0 without one;
-//! `last` outlives a reboot with a persistent timer).
+//! `code` or `signal`, and whether that's `clean` by the unit's own
+//! SuccessExitStatus (freshclam exits 1 for "up to date"); its timer's `next`
+//! and `last` runs (0 without one; `last` outlives a reboot with a persistent
+//! timer).
 //!
 //! It goes by the exit status, not systemd's Result: a switch to a new
 //! configuration resets failed units, which turns a failed run's Result back
@@ -15,6 +17,11 @@
 //! Everything comes from systemd over the system bus: its PropertiesChanged
 //! signals for these units and their timers wake it, and it reads them
 //! afresh. A reload can move a timer's next run, so it reads them again then.
+//! Signals are taken off the bus on a thread of their own: zbus stops
+//! reading the socket once a match's queue is full, which would leave a
+//! read waiting forever for its reply while a switch floods the bus.
+
+use std::sync::mpsc;
 
 use zbus::MatchRule;
 use zbus::blocking::{Connection, MessageIterator};
@@ -78,6 +85,16 @@ fn find(bus: &Connection, name: &str) -> zbus::Result<Unit> {
 
 /// 0 for none: systemd gives "never" as 0 and "not now" (a timer whose
 /// job is running) as u64::MAX
+/// Whether a run ended as the unit counts success: exit 0, or a status or
+/// signal its SuccessExitStatus names
+fn clean(code: i32, signal: i32, codes: &[i32], signals: &[i32]) -> bool {
+    if signal > 0 {
+        signals.contains(&signal)
+    } else {
+        code == 0 || codes.contains(&code)
+    }
+}
+
 fn seconds(usec: u64) -> u64 {
     if usec == u64::MAX {
         0
@@ -134,6 +151,12 @@ fn describe(bus: &Connection, unit: &Unit) -> zbus::Result<String> {
     } else {
         (0, 0)
     };
+    let (clean_codes, clean_signals) = if loaded {
+        <(Vec<i32>, Vec<i32>)>::try_from(get(bus, &unit.path, SERVICE, "SuccessExitStatus")?)?
+    } else {
+        (Vec::new(), Vec::new())
+    };
+    let clean = clean(code, signal, &clean_codes, &clean_signals);
     let (next, last) = match &unit.timer {
         Some(timer) => (
             time(timer, TIMER, "NextElapseUSecRealtime")?,
@@ -142,7 +165,7 @@ fn describe(bus: &Connection, unit: &Unit) -> zbus::Result<String> {
         None => (0, 0),
     };
     Ok(format!(
-        "{{\"unit\":{},\"loaded\":{loaded},\"running\":{running},\"started\":{started},\"ended\":{ended},\"code\":{code},\"signal\":{signal},\"next\":{next},\"last\":{last}}}",
+        "{{\"unit\":{},\"loaded\":{loaded},\"running\":{running},\"started\":{started},\"ended\":{ended},\"code\":{code},\"signal\":{signal},\"clean\":{clean},\"next\":{next},\"last\":{last}}}",
         json_string(&unit.name)
     ))
 }
@@ -152,21 +175,33 @@ fn render(bus: &Connection, units: &[Unit]) -> zbus::Result<String> {
     Ok(format!("{{\"units\":[{}]}}", objects?.join(",")))
 }
 
-/// Whether a signal from systemd can change what [`render`] reads: a change
-/// to one of the units or their timers, or a reload finished.
-fn relevant(signal: &Message, units: &[Unit]) -> bool {
+/// What a signal from systemd may have changed: the object it's about, or
+/// the timers' next runs (a reload finished)
+enum Change {
+    Object(String),
+    Reload,
+}
+
+fn change(signal: &Message) -> Option<Change> {
     let header = signal.header();
     match header.member().map(|m| m.as_str()) {
-        Some("PropertiesChanged") => header.path().is_some_and(|path| {
-            units
-                .iter()
-                .any(|u| *path == *u.path || u.timer.as_ref().is_some_and(|t| *path == **t))
-        }),
+        Some("PropertiesChanged") => header.path().map(|path| Change::Object(path.to_string())),
         Some("Reloading") => signal
             .body()
             .deserialize::<bool>()
-            .is_ok_and(|starting| !starting),
-        _ => false,
+            .is_ok_and(|starting| !starting)
+            .then_some(Change::Reload),
+        _ => None,
+    }
+}
+
+/// Whether a change touches what [`render`] reads
+fn watched(change: &Change, units: &[Unit]) -> bool {
+    match change {
+        Change::Reload => true,
+        Change::Object(path) => units.iter().any(|u| {
+            u.path.as_str() == path || u.timer.as_ref().is_some_and(|t| t.as_str() == path)
+        }),
     }
 }
 
@@ -190,6 +225,23 @@ fn main() {
     // Subscribed before the first read, so nothing between the two is missed
     let signals = MessageIterator::for_match_rule(rule, &bus, Some(64))
         .unwrap_or_else(|e| fail("can't listen to systemd", e));
+    let (wake, changes) = mpsc::channel();
+    std::thread::spawn(move || {
+        for signal in signals {
+            match signal {
+                Ok(signal) => {
+                    if let Some(change) = change(&signal)
+                        && wake.send(change).is_err()
+                    {
+                        return;
+                    }
+                }
+                Err(e) => fail("lost the system bus", e),
+            }
+        }
+        bar_tools::warn!("units-watch: lost the system bus");
+        std::process::exit(1);
+    });
     // systemd may send its units' signals only while someone has asked
     if let Err(e) = bus.call_method(Some(SYSTEMD), MANAGER_PATH, Some(MANAGER), "Subscribe", &()) {
         bar_tools::warn!("units-watch: can't subscribe to systemd: {e}");
@@ -205,18 +257,29 @@ fn main() {
         Err(e) => fail("can't read the units", e),
     };
     emit(&mut out);
-    for signal in signals {
-        match signal {
-            Ok(signal) if relevant(&signal, &units) => emit(&mut out),
-            Ok(_) => {}
-            Err(e) => fail("lost the system bus", e),
+    // One read for however many changes arrived meanwhile
+    while let Ok(first) = changes.recv() {
+        let mut any = watched(&first, &units);
+        while let Ok(next) = changes.try_recv() {
+            any |= watched(&next, &units);
+        }
+        if any {
+            emit(&mut out);
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{json_string, seconds};
+    use super::{clean, json_string, seconds};
+
+    #[test]
+    fn a_success_exit_status_is_clean() {
+        assert!(clean(1, 0, &[1], &[]));
+        assert!(!clean(1, 0, &[], &[]));
+        assert!(clean(0, 15, &[], &[15]));
+        assert!(!clean(0, 15, &[1], &[]));
+    }
 
     #[test]
     fn an_infinite_time_is_none() {
