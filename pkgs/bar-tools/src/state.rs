@@ -10,20 +10,23 @@ pub struct Emitter {
 }
 
 impl Emitter {
-    /// Prints the state, unless it's unchanged. `class` is one of the
-    /// watcher's fixed names, so it needs no escaping. Exits once stdout is
-    /// gone: the shell stopped reading, so there's no one left to tell.
+    /// Prints `{"class":"…"}`. `class` is one of the watcher's fixed names,
+    /// so it needs no escaping.
     pub fn emit(&mut self, class: &str) {
-        if class == self.last {
+        self.emit_line(format!("{{\"class\":\"{class}\"}}"));
+    }
+
+    /// Prints a line of JSON, unless it's the last one again. Exits once
+    /// stdout is gone: the shell stopped reading, so there's no one left to
+    /// tell.
+    pub fn emit_line(&mut self, line: String) {
+        if line == self.last {
             return;
         }
         let mut out = std::io::stdout().lock();
-        if writeln!(out, "{{\"class\":\"{class}\"}}")
-            .and_then(|()| out.flush())
-            .is_err()
-        {
+        if writeln!(out, "{line}").and_then(|()| out.flush()).is_err() {
             std::process::exit(0);
         }
-        self.last = class.to_owned();
+        self.last = line;
     }
 }
