@@ -50,6 +50,8 @@ Singleton {
 	readonly property string wifiSlash: String.fromCodePoint(0x100025)
 	readonly property string calendar: String.fromCodePoint(0x100026)
 	readonly property string calendarClock: String.fromCodePoint(0x100027)
+	readonly property string arrowSync: String.fromCodePoint(0x100028)
+	readonly property string warning: String.fromCodePoint(0x100029)
 
 	// Material Design icons (Nerd Font)
 	readonly property string bluetooth: String.fromCodePoint(0xF00AF)

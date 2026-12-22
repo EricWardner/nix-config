@@ -24,6 +24,7 @@ Singleton {
 	readonly property color purple: colours.base0E ?? "#c792ea"
 	readonly property color cyan: colours.base0C ?? "#89ddff"
 	readonly property string sans: fonts.sans ?? "sans-serif"
+	readonly property string mono: fonts.mono ?? "monospace"
 
 	// The islands at rest: the faint glass of waybar's tray island, a light
 	// tint with a brighter rim. QML draws a border beside the fill, not over
@@ -40,6 +41,7 @@ Singleton {
 	readonly property color inkGreen: "#3f8f3a"
 	readonly property color inkBlue: "#2f62d0"
 	readonly property color inkRed: "#c62828"
+	readonly property color inkOrange: "#b85c00"
 	// The lime of the detector's Yubico logo, so the rim matches it
 	readonly property color yubico: "#99ca3c"
 	// The bar's window reaches this far down, transparent and letting clicks

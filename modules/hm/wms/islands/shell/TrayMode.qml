@@ -5,11 +5,15 @@ import Quickshell.Widgets
 
 // The tray island: the applets' tray icons. A left click activates an
 // applet, a middle click its secondary action, a right click opens its menu.
+// First, while a system job runs or has a result to see (SystemJobs), its
+// icon: a click opens the system jobs, a right click puts a result away.
 IslandMode {
 	id: root
 
 	// The bar's window, which the menus open from
 	required property QsWindow window
+	required property ShellScreen screen
+	readonly property var job: SystemJobs.shown[0] ?? null
 
 	// By id: apps register in whatever order they start, so the icons would
 	// otherwise move between sessions
@@ -27,6 +31,31 @@ IslandMode {
 		anchors.centerIn: parent
 		// 16px icons 20px apart: the status island's 36px pitch
 		spacing: 20
+
+		BarText {
+			visible: root.job !== null
+			width: 16
+			horizontalAlignment: Text.AlignHCenter
+			anchors.verticalCenter: parent.verticalCenter
+			text: root.job?.outcome === "running" ? Glyphs.arrowSync : Glyphs.warning
+			color: ({
+					"running": Theme.cyan,
+					"found": Theme.orange
+				})[root.job?.outcome] ?? Theme.red
+			font.pixelSize: 16
+
+			MouseArea {
+				anchors.fill: parent
+				acceptedButtons: Qt.LeftButton | Qt.RightButton
+				cursorShape: Qt.PointingHandCursor
+				onClicked: mouse => {
+					if (mouse.button === Qt.LeftButton)
+						Panels.toggle("system", root.screen);
+					else
+						SystemJobs.markSeen([root.job]);
+				}
+			}
+		}
 
 		Repeater {
 			model: root.sorted

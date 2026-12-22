@@ -293,6 +293,56 @@ in
         it does nothing.
       '';
     };
+
+    systemJobs = mkOption {
+      type = lib.types.listOf (
+        lib.types.submodule {
+          options = {
+            unit = mkOption {
+              type = lib.types.str;
+              description = "The system service, as systemctl names it.";
+            };
+            name = mkOption {
+              type = lib.types.str;
+              description = "What the bar calls it.";
+            };
+            findings = mkOption {
+              type = lib.types.nullOr (
+                lib.types.submodule {
+                  options = {
+                    code = mkOption {
+                      type = lib.types.int;
+                      description = "The exit status that means it found something, not that it failed.";
+                    };
+                    units = mkOption {
+                      type = lib.types.listOf lib.types.str;
+                      description = "The units whose journal, during the run, holds what it found.";
+                    };
+                    match = mkOption {
+                      type = lib.types.str;
+                      description = "A journalctl --grep pattern for those lines.";
+                    };
+                    strip = mkOption {
+                      type = lib.types.str;
+                      default = "";
+                      description = "A JavaScript regular expression cut from each line, for the panel.";
+                    };
+                  };
+                }
+              );
+              default = null;
+              description = "For a scan: how to tell it found something, and what.";
+            };
+          };
+        }
+      );
+      default = [ ];
+      description = ''
+        Background services the system runs on its own (updates, scans): an
+        icon in the tray while one runs, or when its last run failed or
+        found something, until it's looked at. A click on it lists them all.
+      '';
+    };
   };
 
   config = mkIf cfg.enable {
@@ -385,6 +435,7 @@ in
         logo = if app.logo == null then null else "${app.logo}";
         icon = if app.icon == null then null else "${app.icon}";
       }) cfg.apps;
+      inherit (cfg) systemJobs;
       attentionSound = "${pkgs.sound-theme-freedesktop}/share/sounds/freedesktop/stereo/dialog-warning.oga";
     };
 

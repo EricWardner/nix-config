@@ -196,7 +196,8 @@ PanelWindow {
 	readonly property real leftRoom: centreLeft - 12 - (weatherShown ? 8 + weather.restWidth : 0)
 	readonly property real leftEnd: focusedApp.visible ? focusedApp.start + focusedApp.width : focusedApp.start - left.spacing
 	// And where the islands after the clock may end: before the tray
-	readonly property real rightEnd: (tray.visible ? tray.x : statusRest.x) - 8
+	// (by the tray's width at rest, as it grows into the system jobs)
+	readonly property real rightEnd: (tray.visible ? statusRest.x - 10 - tray.baseWidth : statusRest.x) - 8
 
 	// What sits beside the centre island follows its edge, and shows while
 	// the island is at rest and it fits between that edge and the fixed
@@ -218,13 +219,21 @@ PanelWindow {
 	}
 
 	// And after it: Keep Awake and Do Not Disturb, then the next meeting,
-	// then a terminal's job, each up against the last of them that's showing
+	// then a terminal's job, each up against the last of them that's showing;
+	// gone under the system jobs, which grow over them from the tray
 	Row {
 		id: after
 
 		x: centre.x + centre.width + 8
 		y: centre.y
 		spacing: 8
+		opacity: Panels.shows("system", bar.modelData) ? 0 : 1
+
+		Behavior on opacity {
+			NumberAnimation {
+				duration: 150
+			}
+		}
 
 		DndIsland {
 			id: dnd
@@ -269,15 +278,17 @@ PanelWindow {
 		width: status.restWidth
 	}
 
-	// Gone while the control centre is open: it would show through the glass
+	// Gone while the control centre or the terminals' jobs are open: they
+	// grow over it, and it would show through the glass
 	TrayIsland {
 		id: tray
 
 		window: bar
+		screen: bar.modelData
 		anchors.right: statusRest.left
 		anchors.rightMargin: 10
 		y: Theme.barTop + 2
-		opacity: Panels.shows("control", bar.modelData) ? 0 : 1
+		opacity: Panels.shows("control", bar.modelData) || Panels.shows("jobs", bar.modelData) ? 0 : 1
 
 		Behavior on opacity {
 			NumberAnimation {

@@ -33,4 +33,27 @@
   # The battery page's chip power (amdgpu's PPT, the whole APU) and fan
   modules.islands.powerSensor = "/sys/devices/pci0000:00/0000:00:08.1/0000:c1:00.0/hwmon/hwmon*/power1_average";
   modules.islands.fanSensor = "/sys/devices/platform/framework_laptop/hwmon/hwmon*/fan1_input";
+
+  # TiberiusNix's background jobs (its cmmc module). clamdscan exits 1 when
+  # it finds something, and only clamd logs what.
+  modules.islands.systemJobs = [
+    {
+      unit = "nixos-upgrade.service";
+      name = "System update";
+    }
+    {
+      unit = "clamav-periodic-scan.service";
+      name = "Virus scan";
+      findings = {
+        code = 1;
+        units = [ "clamav-daemon.service" ];
+        match = " FOUND$";
+        strip = " FOUND$";
+      };
+    }
+    {
+      unit = "clamav-freshclam.service";
+      name = "Virus definitions";
+    }
+  ];
 }

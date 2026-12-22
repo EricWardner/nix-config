@@ -19,8 +19,8 @@ moving the shell somewhere else.
     <td width="33%" align="center"><img src="shell/icons/hyprland.svg" width="56" alt="Hyprland"><br><b>The compositor</b><br><sub>Hyprland, configured in Lua</sub></td>
   </tr>
   <tr>
-    <td valign="top"><code>shell/</code>: 96 files, about 12,000 lines. Every island and panel, the notification server, the tray, the polkit agent, the capture overlay and Sky.</td>
-    <td valign="top">About 3,100 lines. <code>bar-tools</code>: the push-to-talk daemon and the mic and webcam watchers. <code>islands-agent</code>: the Wi-Fi, Bluetooth and keyring prompts. <code>capture-preview</code>: the GTK window a capture opens in.</td>
+    <td valign="top"><code>shell/</code>: 98 files, about 12,600 lines. Every island and panel, the notification server, the tray, the polkit agent, the capture overlay and Sky.</td>
+    <td valign="top">About 3,700 lines. <code>bar-tools</code>: the push-to-talk daemon, the power profile switcher, and the mic, webcam and system jobs watchers. <code>islands-agent</code>: the Wi-Fi, Bluetooth and keyring prompts. <code>capture-preview</code>: the GTK window a capture opens in.</td>
     <td valign="top">Ten of the shell's files talk to it, listed <a href="#what-is-tied-to-hyprland">below</a>. Keybinds and blur rules live in <a href="../hypr"><code>../hypr</code></a>.</td>
   </tr>
 </table>
