@@ -6,10 +6,10 @@ import Quickshell.Io
 import "Almanac.js" as Almanac
 
 // The forecast where this machine's IP address places it, from
-// islands-weather: located as the shell starts and when the network changes,
-// then fetched every 15 minutes into a cache read here, so it shows at once
-// on a restart. Nothing shows once it's three hours old. The working out
-// (the sun's day, the rain outlook) is in Almanac.js, which has tests.
+// islands-weather: located and fetched every 15 minutes, and when the network
+// changes, into a cache read here, so it shows at once on a restart. Nothing
+// shows once it's three hours old. The working out (the sun's day, the rain
+// outlook) is in Almanac.js, which has tests.
 Singleton {
 	id: root
 
@@ -132,7 +132,7 @@ Singleton {
 
 	// The network it's on, to look for the machine again when that becomes
 	// a different one, which may be a different place: not the first one
-	// seen (the shell's start finds it anyway), nor the same one back
+	// seen (the shell's start looks anyway), nor the same one back
 	// after a drop. A while after, for the connection (and a VPN on it) to
 	// settle.
 	readonly property string network: (Net.current?.name ?? "") + (Net.wired ? " wired" : "")
@@ -151,26 +151,22 @@ Singleton {
 		id: moved
 
 		interval: 20 * 1000
-		onTriggered: fetch.relocate()
+		onTriggered: fetch.refetch()
 	}
 
 	Process {
 		id: fetch
 
-		// Found on this shell's first fetch, then again when relocate()
-		// asks: finding it is a request to a service that sees where from
-		property bool located: false
 		property bool again: false
 
-		function relocate() {
-			located = false;
+		function refetch() {
 			if (running)
 				again = true;
 			else
 				running = true;
 		}
 
-		command: ["islands-weather"].concat(located ? [] : ["--locate"])
+		command: ["islands-weather"]
 		running: true
 		stderr: SplitParser {
 			onRead: line => console.warn("islands-weather:", line)
@@ -181,15 +177,12 @@ Singleton {
 			placeFile.reload();
 			if (code === 0)
 				cache.reload();
-			// A relocate() came while this ran, which didn't look: the run
-			// that does starts now, and only its success counts as found
+			// A refetch() came while this ran, which may have looked from
+			// the last network
 			if (again) {
 				again = false;
 				running = true;
-				return;
 			}
-			if (code === 0)
-				located = true;
 		}
 	}
 
@@ -198,8 +191,7 @@ Singleton {
 	// most of that after waking. Also tries a failed fetch again, as one on
 	// waking fails until the network is back. After an hour or more (asleep
 	// in a bag, say) it may be somewhere else on a network of the same
-	// name, a phone's, so that fetch looks for it again, and the public IP
-	// hides until it has.
+	// name, a phone's, so the public IP hides until it's found again.
 	Timer {
 		interval: 60 * 1000
 		repeat: true
@@ -208,10 +200,8 @@ Singleton {
 			const age = root.forecast ? Date.now() / 1000 - root.forecast.fetched : Infinity;
 			if (fetch.running || age < 15 * 60)
 				return;
-			if (age >= 3600) {
-				fetch.located = false;
+			if (age >= 3600)
 				root.networkSince = Date.now() / 1000;
-			}
 			fetch.running = true;
 		}
 	}

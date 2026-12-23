@@ -1,11 +1,10 @@
-# islands-weather [--locate]: the forecast for the weather island
-# (shell/Weather.qml) in $XDG_CACHE_HOME/islands/weather.json, from
-# Open-Meteo. --locate first finds this machine by its IP address (ipinfo,
-# which allows 1,000 lookups a day per address without a key; it places
-# business and office addresses where others guess) and, where the config asks
-# (followTimeZone), sets the system to that place's time zone; otherwise the
-# place found last time is used. The place keeps the public IP address it was
-# found by, and when, for the Wi-Fi details.
+# islands-weather: the forecast for the weather island (shell/Weather.qml) in
+# $XDG_CACHE_HOME/islands/weather.json, from Open-Meteo, for where this
+# machine's IP address places it (ipinfo, which allows 1,000 lookups a day per
+# address without a key; it places business and office addresses where others
+# guess). When it can't be placed, the place found last time is used. The
+# place keeps the public IP address it was found by, and when, for the Wi-Fi
+# details.
 config=${XDG_CONFIG_HOME:-$HOME/.config}/islands/config.json
 unit=$(jq -r '.temperatureUnit // "fahrenheit"' "$config" 2>/dev/null || echo fahrenheit)
 follow=$(jq -r '.followTimeZone // false' "$config" 2>/dev/null || echo false)
@@ -13,27 +12,25 @@ cache=${XDG_CACHE_HOME:-$HOME/.cache}/islands
 place=$cache/place.json
 mkdir -p "$cache"
 
-if [[ ${1:-} == --locate || ! -s $place ]]; then
-  # An answer with no coordinates (an address it can't place) keeps the
-  # place found last time, as a failed lookup does
-  if curl -fsS --max-time 10 https://ipinfo.io/json |
-    jq -e 'select(.loc | type == "string" and test("^-?[0-9.]+,-?[0-9.]+$"))
-      | {city, loc, zone: .timezone, ip, found: now}' >"$place.new"; then
-    mv "$place.new" "$place"
-    # The zone only as the place is found, so one set by hand since (a VPN
-    # having put the machine somewhere it isn't) stays until the next
-    # lookup. It has to name a zone this system has, and is only set where
-    # that's allowed without asking (modules/nixos: a host with no fixed
-    # zone).
-    zone=$(jq -r '.zone // empty' "$place")
-    if [[ $follow == true && $zone =~ ^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+)*$ && -e /etc/zoneinfo/$zone &&
-      $(timedatectl show --property=Timezone --value) != "$zone" ]]; then
-      timedatectl --no-ask-password set-timezone "$zone" || true
-    fi
-  else
-    rm -f "$place.new"
-    [[ -s $place ]] || exit 1
+# An answer with no coordinates (an address it can't place) counts as a
+# failed lookup
+if curl -fsS --max-time 10 https://ipinfo.io/json |
+  jq -e 'select(.loc | type == "string" and test("^-?[0-9.]+,-?[0-9.]+$"))
+    | {city, loc, zone: .timezone, ip, found: now}' >"$place.new"; then
+  was=$(jq -r '.zone // empty' "$place" 2>/dev/null || true)
+  zone=$(jq -r '.zone // empty' "$place.new")
+  mv "$place.new" "$place"
+  # Only as the place's zone changes, so one set by hand (a VPN having put
+  # the machine somewhere it isn't) stays. It has to name a zone this system
+  # has, and is only set where that's allowed without asking (modules/nixos:
+  # a host with no fixed zone).
+  if [[ $follow == true && $zone != "$was" && $zone =~ ^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+)*$ &&
+    -e /etc/zoneinfo/$zone ]]; then
+    timedatectl --no-ask-password set-timezone "$zone" || true
   fi
+else
+  rm -f "$place.new"
+  [[ -s $place ]] || exit 1
 fi
 
 IFS=, read -r latitude longitude < <(jq -r .loc "$place")

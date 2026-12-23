@@ -287,7 +287,7 @@ in
       default = true;
       description = ''
         Set the system to the time zone of the place the weather island
-        finds the machine in, each time it looks. That needs a system
+        finds the machine in, when that zone changes. That needs a system
         with no fixed zone (modules.timeZone left null in the NixOS
         config), which lets this user set one unasked; with a fixed zone
         it does nothing.
