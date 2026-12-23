@@ -19,18 +19,18 @@ moving the shell somewhere else.
     <td width="33%" align="center"><img src="shell/icons/hyprland.svg" width="56" alt="Hyprland"><br><b>The compositor</b><br><sub>Hyprland, configured in Lua</sub></td>
   </tr>
   <tr>
-    <td valign="top"><code>shell/</code>: 98 files, about 12,600 lines. Every island and panel, the notification server, the tray, the polkit agent, the capture overlay and Sky.</td>
+    <td valign="top"><code>shell/</code>: 99 files, about 12,800 lines. Every island and panel, the notification server, the tray, the polkit agent, the capture overlay and Sky.</td>
     <td valign="top">About 3,700 lines. <code>bar-tools</code>: the push-to-talk daemon, the power profile switcher, and the mic, webcam and system jobs watchers. <code>islands-agent</code>: the Wi-Fi, Bluetooth and keyring prompts. <code>capture-preview</code>: the GTK window a capture opens in.</td>
     <td valign="top">Ten of the shell's files talk to it, listed <a href="#what-is-tied-to-hyprland">below</a>. Keybinds and blur rules live in <a href="../hypr"><code>../hypr</code></a>.</td>
   </tr>
 </table>
 
 The rest is glue, next to this file: Bash for the weather, captures, CPU
-usage, the share picker and the Claude Code hooks; Python for the calendar;
-a zsh hook that reports terminal jobs. `default.nix` packages all of it and
-starts the shell as `islands.service`; `claude-jobs.nix` declares the Claude
-Code hooks, which Home Manager's `programs.claude-code` merges into Claude
-Code's settings.
+usage, the share picker, the Wi-Fi share codes and the Claude Code hooks;
+Python for the calendar; a zsh hook that reports terminal jobs.
+`default.nix` packages all of it and starts the shell as `islands.service`;
+`claude-jobs.nix` declares the Claude Code hooks, which Home Manager's
+`programs.claude-code` merges into Claude Code's settings.
 
 ## How it fits together
 
@@ -73,7 +73,7 @@ flowchart TB
   end
 
   subgraph helpers["Helper programs"]
-    scripts["islands-weather, -capture, -calendar,<br/>-usage, -share-pick, -claude-job"]
+    scripts["islands-weather, -capture, -calendar,<br/>-usage, -share-pick, -wifi-share,<br/>-claude-job"]
     pkgs["pkgs/: bar-tools, islands-agent,<br/>capture-preview"]
   end
 
@@ -122,8 +122,8 @@ flowchart TB
   `Host.qml` and the scripts). Nothing in `shell/` is generated, which is why
   a checkout runs with `qs -p`.
 - **The singletons** hold all state and talk to the outside: one file per
-  subject, each usable from any island. `Theme` is used by 58 files, `Glyphs`
-  by 27, `Panels` (which panel is open, and on which screen) by 26; the rest
+  subject, each usable from any island. `Theme` is used by 61 files, `Glyphs`
+  by 27, `Panels` (which panel is open, and on which screen) by 29; the rest
   by a handful each.
 - **An island** is an `Island` holding one or more `IslandMode`s: the pill at
   rest, and what it grows into. `Bar.qml` declares each island and names it

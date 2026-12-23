@@ -10,6 +10,7 @@ Column {
 	id: root
 
 	signal back
+	signal share
 
 	// The network whose row is asking for a password, and what went wrong
 	property var asking: null
@@ -154,7 +155,7 @@ Column {
 				Column {
 					anchors.left: badge.right
 					anchors.leftMargin: 10
-					anchors.right: chevron.left
+					anchors.right: share.visible ? share.left : chevron.left
 					anchors.rightMargin: 4
 					anchors.verticalCenter: parent.verticalCenter
 
@@ -173,6 +174,35 @@ Column {
 						color: Net.limited ? Theme.alpha(Theme.ink, 0.9) : Theme.inkDim
 						font.pixelSize: 12
 						elide: Text.ElideRight
+					}
+				}
+
+				Rectangle {
+					id: share
+
+					visible: Net.shareable(Net.current)
+					anchors.right: chevron.left
+					anchors.rightMargin: 2
+					anchors.verticalCenter: parent.verticalCenter
+					width: 26
+					height: 26
+					radius: 13
+					color: shareHover.hovered ? Theme.inkTrack : "transparent"
+
+					BarText {
+						anchors.centerIn: parent
+						text: Glyphs.qrCode
+						color: Theme.ink
+						font.pixelSize: 13
+					}
+
+					HoverHandler {
+						id: shareHover
+					}
+
+					MouseArea {
+						anchors.fill: parent
+						onClicked: root.share()
 					}
 				}
 

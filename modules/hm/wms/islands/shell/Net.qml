@@ -83,4 +83,9 @@ Singleton {
 	function takesPassword(network: var): bool {
 		return [WifiSecurityType.Wpa2Psk, WifiSecurityType.WpaPsk, WifiSecurityType.Sae].includes(network?.security);
 	}
+
+	// Another device can join it with what this one knows
+	function shareable(network: var): bool {
+		return takesPassword(network) || !secured(network);
+	}
 }

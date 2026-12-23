@@ -91,6 +91,16 @@ let
     ];
     text = builtins.readFile ./islands-weather;
   };
+  islandsWifiShare = pkgs.writeShellApplication {
+    name = "islands-wifi-share";
+    runtimeInputs = with pkgs; [
+      qrtool
+      jq
+      gnused
+      wl-clipboard-rs
+    ];
+    text = builtins.readFile ./islands-wifi-share;
+  };
   # What's using the CPU now (top, with programs named), and what used it
   # on battery and today, by app, from below's recording (the battery page's
   # lists), and when the charger went in or out. It reads the store with
@@ -366,6 +376,7 @@ in
       islandsCalendar
       islandsWeather
       islandsUsage
+      islandsWifiShare
       # nm-connection-editor, behind the Wi-Fi page's "Network settings…"
       pkgs.networkmanagerapplet
     ];

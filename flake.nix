@@ -116,6 +116,27 @@
               node --test tests/*.test.mjs
               touch "$out"
             '';
+        # The islands shell's Wi-Fi share codes, decoded again
+        islands-wifi-share =
+          pkgs.runCommand "islands-wifi-share-tests"
+            {
+              nativeBuildInputs = [
+                pkgs.qrtool
+                pkgs.jq
+              ];
+              src = pkgs.lib.fileset.toSource {
+                root = ./modules/hm/wms/islands;
+                fileset = pkgs.lib.fileset.unions [
+                  ./modules/hm/wms/islands/islands-wifi-share
+                  ./modules/hm/wms/islands/tests/wifi-share.test.sh
+                ];
+              };
+            }
+            ''
+              cd "$src"
+              bash tests/wifi-share.test.sh
+              touch "$out"
+            '';
       };
       # Our own packages (pkgs/), in pkgs for every module
       overlays.default = import ./pkgs/overlay.nix;

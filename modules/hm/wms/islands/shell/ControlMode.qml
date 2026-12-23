@@ -12,10 +12,11 @@ IslandMode {
 	// Panels.page alone says which page shows, so the bar's icons
 	// (which open their page, or close it if it's showing) see the page
 	// moved to in here
-	readonly property string page: ["wifi", "bluetooth", "sound", "battery", "power"].includes(Panels.page) ? Panels.page : "main"
+	readonly property string page: ["wifi", "wifi-share", "bluetooth", "sound", "battery", "power"].includes(Panels.page) ? Panels.page : "main"
 	readonly property Item shown: ({
 			"main": main,
 			"wifi": wifi,
+			"wifi-share": wifiShare,
 			"bluetooth": bluetooth,
 			"sound": sound,
 			"battery": battery,
@@ -35,7 +36,7 @@ IslandMode {
 		if (page === "main")
 			Panels.close();
 		else
-			Panels.page = "";
+			Panels.page = page === "wifi-share" ? "wifi" : "";
 	}
 
 	ControlMain {
@@ -56,6 +57,17 @@ IslandMode {
 		width: parent.width - 28
 		visible: root.page === "wifi"
 		onBack: Panels.page = ""
+		onShare: Panels.page = "wifi-share"
+	}
+
+	WifiSharePage {
+		id: wifiShare
+
+		x: 14
+		y: 14
+		width: parent.width - 28
+		visible: root.page === "wifi-share"
+		onBack: Panels.page = "wifi"
 	}
 
 	BluetoothPage {

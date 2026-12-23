@@ -1,0 +1,57 @@
+# islands-wifi-share show|copy DEVICE: the Wi-Fi network DEVICE is on, for
+# another device to join (shell/WifiSharePage.qml). `show` prints a line of
+# JSON: {name, password, code, size}, the code being the outline of a QR code
+# `size` modules a side, quiet margin included; or {problem}, for a network
+# that can't be shared. `copy` puts the password on the clipboard, marked as
+# one, which keeps it out of the clipboard history.
+#
+# The password goes from program to program through pipes alone: arguments can
+# be read by anyone on the machine. nmcli is the system's, to match its
+# NetworkManager.
+uuid=$(nmcli -g GENERAL.CON-UUID device show "$2")
+
+password() {
+  nmcli --escape no --show-secrets -g 802-11-wireless-security.psk connection show uuid "$uuid"
+}
+
+if [[ $1 == copy ]]; then
+  password | wl-copy --sensitive --trim-newline >/dev/null
+  exit
+fi
+
+problem() {
+  jq -cn --arg problem "$1" '{$problem}'
+  exit
+}
+
+# The characters the format gives a meaning
+escaped() {
+  printf '%s' "$1" | sed 's/[\\;,:"]/\\&/g'
+}
+
+# The last line is missing for an open network
+{
+  IFS= read -r name
+  read -r hidden
+  read -r security || security=open
+} < <(nmcli --escape no -g 802-11-wireless.ssid,802-11-wireless.hidden,802-11-wireless-security.key-mgmt connection show uuid "$uuid")
+
+password=
+case $security in
+open | owe) text="WIFI:T:nopass;S:$(escaped "$name");" ;;
+wpa-psk | sae)
+  password=$(password)
+  [[ -n $password ]] || problem "This network's password isn't saved here."
+  # WPA stands for WPA3 as well: phones don't all know a type for it
+  text="WIFI:T:WPA;S:$(escaped "$name");P:$(escaped "$password");"
+  ;;
+wpa-eap*) problem "Everyone signs in to this network as themselves, so there's no password to share." ;;
+*) problem "This network's kind of security can't be shared." ;;
+esac
+[[ $hidden != yes ]] || text+="H:true;"
+
+svg=$(printf '%s;' "$text" | qrtool encode --type svg --size 1 --margin 4)
+code=${svg##* d=\"}
+size=${svg##*viewBox=\"0 0 }
+printf '%s\n' "$name" "$password" "${code%%\"*}" "${size%% *}" |
+  jq -cRn '[inputs] | {name: .[0], password: .[1], code: .[2], size: (.[3] | tonumber)}'
