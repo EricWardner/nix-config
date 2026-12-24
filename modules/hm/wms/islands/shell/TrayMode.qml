@@ -42,7 +42,8 @@ IslandMode {
 					"running": Theme.cyan,
 					"found": Theme.orange
 				})[root.job?.outcome] ?? Theme.red
-			font.pixelSize: 16
+			// The glyphs draw larger than their size: 13 fills the icons' 16px
+			font.pixelSize: 13
 
 			MouseArea {
 				anchors.fill: parent
